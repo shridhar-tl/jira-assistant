@@ -1,15 +1,12 @@
 import { useEffect, useState } from 'react';
 
-import { BarElement, CategoryScale, Chart as ChartJS, Legend, LinearScale, Title, Tooltip, type ChartOptions } from 'chart.js';
 import { differenceInCalendarDays, format } from 'date-fns';
-import { Bar } from 'react-chartjs-2';
+
+import { BarChart, type BarChartDatum, type BarChartSeries } from '@components';
 
 import { getRandomColor, prepareDateRange } from '../../../jcloud/utils';
 import { inject } from '../../../services';
 import { groupBy } from '../../../utils/array-utils';
-import './Styles.css';
-
-ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
 
 interface DateRange {
     fromDate?: Date | string;
@@ -32,39 +29,23 @@ interface WorklogEntry {
     totalMins: number;
 }
 
-interface ChartDataset {
-    label: string;
-    backgroundColor: string;
-    data: number[];
-    borderColor?: string;
-    borderWidth?: number;
-    borderRadius?: number;
-    borderSkipped?: boolean;
+interface WorklogChart {
+    data: BarChartDatum[];
+    series: BarChartSeries[];
+    tickLabels: string[];
 }
 
-interface ChartData {
-    labels: (string | number)[];
-    datasets: ChartDataset[];
-}
+const formatHours = (value: number) => `${value.toFixed(2)} hours`;
 
 function WorklogBarChart({ lastUpdated, setLoader, settings: { dateRange } }: GadgetProps) {
-    const [data, setData] = useState<ChartData | null>(null);
-    const [options, setOptions] = useState<ChartOptions<'bar'> | null>(null);
+    const [chart, setChart] = useState<WorklogChart | null>(null);
 
     useEffect(() => {
         if (dateRange?.fromDate) {
             setLoader?.(true);
             const preparedRange = prepareDateRange(dateRange as { fromDate: string | Date; toDate: string | Date });
             getWorklogChartData(preparedRange)
-                .then((result) => {
-                    if (result) {
-                        setData(result.data);
-                        setOptions(result.options);
-                    } else {
-                        setData(null);
-                        setOptions(null);
-                    }
-                })
+                .then(setChart)
                 .finally(() => setLoader?.(false));
         }
     }, [dateRange, lastUpdated]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -81,7 +62,7 @@ function WorklogBarChart({ lastUpdated, setLoader, settings: { dateRange } }: Ga
         );
     }
 
-    if (!data || !data.datasets.length) {
+    if (!chart) {
         return (
             <div className="flex items-center justify-center h-full py-10 px-4">
                 <div className="text-center text-(--text-secondary)">
@@ -94,126 +75,64 @@ function WorklogBarChart({ lastUpdated, setLoader, settings: { dateRange } }: Ga
     }
 
     return (
-        <div className="worklog-bar-chart-gadget">
-            <Bar data={data} options={options!} />
+        <div className="relative flex h-full min-h-[280px] flex-col p-3">
+            <BarChart
+                className="flex-1"
+                data={chart.data}
+                series={chart.series}
+                mode="stacked"
+                height="fill"
+                barRadius={3}
+                legendPosition="bottom"
+                categoryAxisLabel="Date"
+                valueAxisLabel="Hours spent"
+                formatCategory={(_, index) => chart.tickLabels[index]}
+                formatValue={formatHours}
+                animationDuration={400}
+                ariaLabel="Hours logged per day by issue"
+            />
         </div>
     );
 }
 
-async function getWorklogChartData(dateRange: {
-    fromDate: Date;
-    toDate: Date;
-}): Promise<{ data: ChartData; options: ChartOptions<'bar'> } | null> {
+async function getWorklogChartData(dateRange: { fromDate: Date; toDate: Date }): Promise<WorklogChart | null> {
+    const { $utils, $userutils, $worklog } = inject('UtilsService', 'UserUtilsService', 'WorklogService');
     const { fromDate, toDate } = dateRange;
-    const { $utils } = inject('UtilsService');
 
-    const datasets = await getWorklogDataset(dateRange);
-    if (!datasets || !datasets.length) {
-        return null;
-    }
-
-    const datesArr: Date[] = $utils.getDateArray(fromDate, toDate);
-
-    const isSameMonth = datesArr[0].getMonth() === datesArr[datesArr.length - 1].getMonth();
-    const labels: (string | number)[] = datesArr.map((d, i) => {
-        if (isSameMonth) {
-            return d.getDate();
-        }
-        return i === 0 || d.getDate() === 1 ? format(d, 'MMM d') : d.getDate();
-    });
-
-    return {
-        data: { labels, datasets },
-        options: getChartOptions(datesArr),
-    };
-}
-
-function getChartOptions(dates: Date[]): ChartOptions<'bar'> {
-    const { $userutils } = inject('UserUtilsService');
-
-    return {
-        responsive: true,
-        maintainAspectRatio: false,
-        animation: {
-            duration: 400,
-        },
-        plugins: {
-            tooltip: {
-                mode: 'index',
-                intersect: true,
-                filter: (item) => !!item.raw,
-                callbacks: {
-                    title(items) {
-                        const index = items[0].parsed.x!;
-                        return $userutils.formatDate(dates[index]);
-                    },
-                    footer(items) {
-                        const total = items.reduce((sum, item) => sum + (item.raw as number), 0);
-                        return `Total: ${total.toFixed(2)} hours`;
-                    },
-                },
-            },
-            legend: {
-                position: 'bottom',
-                labels: {
-                    color: '#6c757d',
-                    boxWidth: 14,
-                    padding: 16,
-                    font: { size: 12 },
-                },
-            },
-        },
-        scales: {
-            x: {
-                stacked: true,
-                ticks: { color: '#6c757d', font: { size: 11 } },
-                grid: { color: 'rgba(0,0,0,0.06)' },
-                title: { display: true, text: 'Date', color: '#6c757d', font: { size: 12 } },
-            },
-            y: {
-                stacked: true,
-                ticks: { color: '#6c757d', font: { size: 11 } },
-                grid: { color: 'rgba(0,0,0,0.06)' },
-                title: { display: true, text: 'Hours spent', color: '#6c757d', font: { size: 12 } },
-            },
-        },
-    };
-}
-
-async function getWorklogDataset(range: { fromDate: Date; toDate: Date }): Promise<ChartDataset[] | null> {
-    const { $worklog } = inject('WorklogService');
-
-    const worklogs: WorklogEntry[] = await $worklog.getWorklogs(range);
-
+    const worklogs: WorklogEntry[] = await $worklog.getWorklogs(dateRange);
     if (!worklogs.length) {
         return null;
     }
 
-    const { fromDate } = range;
+    const dates: Date[] = $utils.getDateArray(fromDate, toDate);
+    const isSameMonth = dates[0].getMonth() === dates[dates.length - 1].getMonth();
+    const tickLabels = dates.map((d, i) => (isSameMonth || (i !== 0 && d.getDate() !== 1) ? String(d.getDate()) : format(d, 'MMM d')));
 
     const grouped = groupBy(worklogs, (w) => w.ticketNo);
-
-    const datasets: ChartDataset[] = grouped.map(({ key, values }) => {
-        const dataArr: number[] = [];
+    const minutesByTicket = new Map<string, number[]>();
+    grouped.forEach(({ key, values }) => {
+        const minutes: number[] = [];
         values.forEach((cur) => {
             const dateStarted = cur.dateStarted instanceof Date ? cur.dateStarted : new Date(cur.dateStarted);
             const days = differenceInCalendarDays(dateStarted, fromDate);
-            dataArr[days] = (dataArr[days] || 0) + cur.totalMins;
+            minutes[days] = (minutes[days] || 0) + cur.totalMins;
         });
-
-        const color = getRandomColor();
-        return {
-            label: key,
-            backgroundColor: color + 'cc',
-            borderColor: color,
-            borderWidth: 1,
-            borderRadius: 3,
-            borderSkipped: false,
-            data: dataArr.map((m) => (m ? parseFloat((m / 60).toFixed(2)) : 0)),
-        };
+        minutesByTicket.set(key, minutes);
     });
 
-    return datasets;
+    const series: BarChartSeries[] = grouped.map(({ key }) => ({ key, label: key, color: getRandomColor(), opacity: 0.8 }));
+    const data: BarChartDatum[] = dates.map((date, index) => ({
+        key: format(date, 'yyyy-MM-dd'),
+        label: $userutils.formatDate(date),
+        values: Object.fromEntries(
+            grouped.map(({ key }) => {
+                const minutes = minutesByTicket.get(key)![index];
+                return [key, minutes ? parseFloat((minutes / 60).toFixed(2)) : null];
+            }),
+        ),
+    }));
+
+    return { data, series, tickLabels };
 }
 
 export default WorklogBarChart;

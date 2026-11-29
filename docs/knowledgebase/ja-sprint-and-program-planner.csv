@@ -275,7 +275,7 @@ Key dates: add events with a title and date (e.g. planning day, demo, code freez
 "Summary view in Program Planner","Summary view of a quarter plan in Jira Assistant (JA) Program Planner:
 Tiles: Time gone, Work finished (green when ahead of the time gone, amber or red when behind), Predictability and Open dependencies (late or declined ones called out).
 Needs attention and Going well: teams behind or on pace, teams over capacity, open stories in finished sprints, carried over stories, stories without an estimate, objectives at risk or without linked work, late, at-risk or unanswered dependencies, blockers planned after the work they block, overdue risks, risks waiting for acceptance or declined. Each item opens the related view.
-Charts: Burn-up (finished work against the work planned to be finished by the end of each iteration) and Progress by team (done, in progress and to do share of each team's scope, with the time gone).
+Charts: Burn-up (finished work against the work planned to be finished by the end of each iteration) and Progress by team (done, in progress and to do share of each team's scope, with a dashed line marking how much of the time has gone).
 Tables: Scope, capacity and progress per team and iteration (stories, planned, capacity, utilisation, done); objectives per team; risks by status.
 Every view can be exported to Excel with the Export button in the toolbar."
 "Program (ART) summary in Program Planner","The Summary tab of a program (SAFe: ART) in Jira Assistant (JA) Program Planner shows how the whole program is doing: its plans on a time line, and for the plan in progress (another plan of the program can be chosen) one card per team.

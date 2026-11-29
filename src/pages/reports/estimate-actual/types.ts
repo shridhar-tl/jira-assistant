@@ -1,3 +1,5 @@
+import type { BarChartDatum, BarChartSeries } from '@components';
+
 export interface ProjectItem {
     name: string;
     key: string;
@@ -23,25 +25,7 @@ export interface FlatWorklogData {
     };
 }
 
-export interface ChartDataset {
-    label: string;
-    backgroundColor: string | CanvasPattern;
-    borderColor: string;
-    hoverBackgroundColor?: string | CanvasPattern;
-    pointBackgroundColor?: string;
-    pointBorderColor?: string;
-    data: (number | null)[];
-}
-
 export interface ChartState {
-    labels: string[];
-    datasets: ChartDataset[];
-}
-
-export interface ChartColorConfig {
-    backgroundColor: string;
-    borderColor: string;
-    hoverBackgroundColor?: string;
-    pointBackgroundColor?: string;
-    pointBorderColor?: string;
+    data: BarChartDatum[];
+    series: BarChartSeries[];
 }

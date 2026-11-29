@@ -1,12 +1,8 @@
 import { useCallback, useRef } from 'react';
 
-import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend, type ChartOptions } from 'chart.js';
-import { Bar } from 'react-chartjs-2';
+import { BarChart } from '@components';
 
-import { chartOptions as defaultChartOptions } from './chart-config';
 import type { ChartState } from './types';
-
-ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
 
 interface ChartPanelProps {
     chartData: ChartState;
@@ -37,7 +33,7 @@ export default function ChartPanel({ chartData, chartWidth }: ChartPanelProps) {
         [chartWidth],
     );
 
-    if (!chartData.datasets?.length) {
+    if (!chartData.series.length) {
         return (
             <div className="flex flex-col items-center justify-center py-20 text-secondary">
                 <i className="fa fa-bar-chart text-5xl mb-4 opacity-20" />
@@ -76,8 +72,9 @@ export default function ChartPanel({ chartData, chartWidth }: ChartPanelProps) {
             </div>
 
             <div className="w-full overflow-x-auto overflow-y-hidden rounded-lg border border-(--border-color) bg-(--bg-primary)">
-                <div className="chart-canvas-container min-w-full" style={{ height: 'calc(100vh - 200px)' }}>
-                    <Bar data={chartData as any} options={defaultChartOptions as ChartOptions<'bar'>} />
+                <div className="chart-canvas-container flex min-w-full flex-col p-3" style={{ height: 'calc(100vh - 200px)' }}>
+                    <h3 className="mb-2 text-center text-sm font-semibold text-(--text-secondary)">Estimate vs Actual</h3>
+                    <BarChart className="flex-1" data={chartData.data} series={chartData.series} height="fill" animate={false} ariaLabel="Estimate vs actual by user" />
                 </div>
             </div>
         </div>

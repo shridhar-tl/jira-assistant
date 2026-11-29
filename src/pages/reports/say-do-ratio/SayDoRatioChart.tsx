@@ -1,156 +1,72 @@
 import { useMemo } from 'react';
 
-import {
-    CategoryScale,
-    Chart as ChartJS,
-    Filler,
-    Legend,
-    LinearScale,
-    LineElement,
-    PointElement,
-    SubTitle,
-    Title,
-    Tooltip,
-    type ChartOptions,
-} from 'chart.js';
-import { Line } from 'react-chartjs-2';
-
 import { replaceRepeatedWords } from '@/utils/helpers';
 
-import type { BoardData } from './types';
+import { LineChart, type LineChartDatum, type LineChartPointInfo, type LineChartSeries } from '@components';
 
-ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, SubTitle, Title, Tooltip, Legend, Filler);
+import type { BoardData } from './types';
 
 interface SayDoRatioChartProps {
     board: BoardData;
 }
 
-function getChartData(sprintList: any[], key: string, label: string, borderColor: string, others?: any) {
-    return {
-        label,
-        data: sprintList.map((s) => s[key]),
-        fill: false,
-        borderColor,
-        tension: 0.4,
-        ...others,
-    };
-}
+const series: LineChartSeries[] = [
+    { key: 'velocity', label: 'Velocity', color: '#4169E1', lineStyle: 'dashed' },
+    { key: 'committed', label: 'Committed', color: '#FF6347' },
+    { key: 'completed', label: 'Completed', color: '#228B22' },
+    { key: 'sayDoRatio', label: 'Say Do Ratio', color: '#c4a6ff', axis: 'secondary', area: true, areaOpacity: 0.2 },
+];
+
+const formatValue = (value: number, info?: LineChartPointInfo) => `${parseFloat(value.toFixed(2))} ${info?.series.axis === 'secondary' ? '%' : 'points'}`;
 
 function SayDoRatioChart({ board }: SayDoRatioChartProps) {
-    const { data, options } = useMemo(() => {
-        const { name, sprintList, velocity } = board;
-        const availableSprints = sprintList.filter(Boolean);
-        const labels = availableSprints.map((s) => s!.name);
-        const shortenedLabels = replaceRepeatedWords(labels);
-
-        const datasets = [
-            getChartData(availableSprints, 'velocity', 'Velocity', '#4169E1', { borderDash: [5, 5] }),
-            getChartData(availableSprints, 'committedStoryPoints', 'Committed', '#FF6347'),
-            getChartData(availableSprints, 'completedStoryPoints', 'Completed', '#228B22'),
-            getChartData(availableSprints, 'sayDoRatio', 'Say Do Ratio', '#c4a6ff', {
-                yAxisID: 'y1',
-                fill: true,
-                backgroundColor: 'rgba(196, 166, 255, 0.2)',
-            }),
-        ];
+    const { data, shortenedLabels, minY, maxY } = useMemo(() => {
+        const availableSprints = board.sprintList.filter((s) => !!s);
+        const data: LineChartDatum[] = availableSprints.map((s) => ({
+            key: String(s.id),
+            x: s.name,
+            values: { velocity: s.velocity, committed: s.committedStoryPoints, completed: s.completedStoryPoints, sayDoRatio: s.sayDoRatio },
+        }));
 
         let minY = 7,
             maxY = 7;
-
-        for (const ds of datasets) {
-            if (ds.yAxisID !== 'y1') {
-                for (const val of ds.data) {
-                    if (val < minY) {
-                        minY = val;
-                    }
-                    if (val > maxY) {
-                        maxY = val;
-                    }
-                }
+        for (const s of availableSprints) {
+            for (const val of [s.velocity, s.committedStoryPoints, s.completedStoryPoints]) {
+                if (val === undefined) continue;
+                minY = Math.min(minY, val);
+                maxY = Math.max(maxY, val);
             }
         }
+        minY = minY <= 2 ? 0 : minY - 1;
 
-        if (minY <= 2) {
-            minY = 0;
-        } else {
-            minY -= 1;
-        }
-
-        const options: ChartOptions<'line'> = {
-            maintainAspectRatio: false,
-            responsive: true,
-            plugins: {
-                title: {
-                    display: true,
-                    text: name,
-                    align: 'center',
-                    font: { size: 16 },
-                },
-                subtitle: {
-                    display: true,
-                    text: `Velocity: ${velocity ?? '(Unavailable)'}`,
-                    padding: { bottom: 10 },
-                },
-                legend: {
-                    position: 'bottom',
-                },
-                tooltip: {
-                    mode: 'index',
-                    intersect: false,
-                    padding: 12,
-                    callbacks: {
-                        title: (tooltipItems) => `Sprint: ${tooltipItems[0].label}`,
-                        label: (tooltipItem) =>
-                            `${tooltipItem.dataset.label}: ${tooltipItem.formattedValue} ${tooltipItem.dataset.yAxisID === 'y1' ? '%' : 'points'}`,
-                    },
-                },
-            },
-            hover: {
-                mode: 'index',
-                intersect: false,
-            },
-            scales: {
-                x: {
-                    ticks:
-                        shortenedLabels.length > 4
-                            ? {
-                                  callback: (_, index) => shortenedLabels[index],
-                              }
-                            : undefined,
-                },
-                y: {
-                    title: {
-                        display: true,
-                        text: 'Story Points',
-                    },
-                    min: minY,
-                    max: maxY + 2,
-                },
-                y1: {
-                    position: 'right',
-                    title: {
-                        display: true,
-                        text: 'Say Do Ratio (%)',
-                    },
-                    min: 0,
-                    max: 100,
-                    grid: {
-                        drawOnChartArea: false,
-                    },
-                },
-            },
-        };
-
-        return {
-            data: { labels, datasets },
-            options,
-        };
+        return { data, shortenedLabels: replaceRepeatedWords(availableSprints.map((s) => s.name)), minY, maxY };
     }, [board]);
 
     return (
         <div className="mb-4">
-            <div className="exportable-image" style={{ height: '350px' }}>
-                <Line data={data} options={options} />
+            <div className="exportable-image flex flex-col" style={{ height: '350px' }}>
+                <div className="mb-2 text-center">
+                    <div className="text-base font-semibold text-(--text-primary)">{board.name}</div>
+                    <div className="text-xs text-(--text-secondary)">Velocity: {board.velocity ?? '(Unavailable)'}</div>
+                </div>
+                <LineChart
+                    areaFill="solid"
+                    className="flex-1"
+                    data={data}
+                    series={series}
+                    height="fill"
+                    curve="smooth"
+                    min={minY}
+                    max={maxY + 2}
+                    secondaryMin={0}
+                    secondaryMax={100}
+                    yAxisLabel="Story Points"
+                    secondaryAxisLabel="Say Do Ratio (%)"
+                    legendPosition="bottom"
+                    formatValue={formatValue}
+                    formatXTick={shortenedLabels.length > 4 ? (index) => shortenedLabels[index] : undefined}
+                    ariaLabel={`Say do ratio of ${board.name}`}
+                />
             </div>
         </div>
     );

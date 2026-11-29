@@ -29,7 +29,7 @@ export default function EstimateActualReport() {
     const [ticketsList, setTicketsList] = useState('');
     const [estimationField, setEstimationField] = useState('timeoriginalestimate');
     const [storyPointHour, setStoryPointHour] = useState<number | null>(null);
-    const [chartData, setChartData] = useState<ChartState>({ labels: [], datasets: [] });
+    const [chartData, setChartData] = useState<ChartState>({ data: [], series: [] });
     const [chartWidth, setChartWidth] = useState(0);
     const [showGroupsPopup, setShowGroupsPopup] = useState(false);
 
@@ -50,7 +50,7 @@ export default function EstimateActualReport() {
 
     const refreshData = useCallback(async () => {
         setIsLoading(true);
-        setChartData({ labels: [], datasets: [] });
+        setChartData({ data: [], series: [] });
 
         try {
             const result = await fetchEstimateActualData({
@@ -122,7 +122,7 @@ export default function EstimateActualReport() {
                                 onProjectFilter={handleProjectFilter}
                             />
                         </TabPage>
-                        <TabPage header="Chart" disabled={!chartData.datasets?.length}>
+                        <TabPage header="Chart" disabled={!chartData.series.length}>
                             <ChartPanel chartData={chartData} chartWidth={chartWidth} />
                         </TabPage>
                     </TabView>

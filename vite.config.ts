@@ -369,9 +369,6 @@ export default defineConfig(({ command }) => ({
                     ) {
                         return 'vendor-react';
                     }
-                    if (id.includes('node_modules/chart.js/')) {
-                        return 'vendor-charts';
-                    }
                     if (
                         id.includes('node_modules/moment/') ||
                         id.includes('node_modules/moment-timezone/') ||

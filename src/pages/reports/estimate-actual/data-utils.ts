@@ -5,8 +5,10 @@ import { getUserName } from '@/utils/helpers';
 
 import { inject } from '@services';
 
-import { chartColours } from './chart-config';
-import type { ChartDataset, ChartState, DateRange, FlatWorklogData, ProjectItem } from './types';
+import type { BarChartSeries } from '@components';
+
+import { chartColors } from './chart-config';
+import type { ChartState, DateRange, FlatWorklogData, ProjectItem } from './types';
 
 interface RefreshParams {
     dateRange: DateRange;
@@ -118,20 +120,25 @@ export async function fetchEstimateActualData(params: RefreshParams): Promise<Re
         selProjects = flatData.distinctObj((t: FlatWorklogData) => ({ key: t.projectKey, name: t.projectName })) as any;
     }
 
-    const datasets: ChartDataset[] = [];
-    let colorIndex = -1;
+    const series: BarChartSeries[] = [];
+    const userValues = userList.map((): Record<string, number | null> => ({}));
+    const addSeriesPair = (key: string, label: string, totals: { estimate: number; actual: number }[], emptyAsMissing: boolean) => {
+        const color = chartColors[(series.length / 2) % chartColors.length];
+        series.push({ key: `${key}:estimate`, label: `${label} (estimate)`, color, opacity: 0.45 }, { key: `${key}:spent`, label: `${label} (spent)`, color, pattern: 'stripes' });
+        totals.forEach((t, i) => {
+            userValues[i][`${key}:estimate`] = emptyAsMissing ? t.estimate || null : t.estimate;
+            userValues[i][`${key}:spent`] = emptyAsMissing ? t.actual || null : t.actual;
+        });
+    };
 
     if (hasProject) {
         selProjects.forEach((proj: ProjectItem) => {
-            colorIndex++;
             const projData = flatData.filter(
                 (t: FlatWorklogData) => t.projectKey.toUpperCase() === proj.key.toUpperCase() && (!hasTickets || !ticketOf(t)),
             );
             const totals = userList.map((u: string) => getUserTotals(projData, u));
 
-            datasets.push({ label: `${proj.name} (estimate)`, data: totals.map((t) => t.estimate), ...chartColours[colorIndex] });
-            colorIndex++;
-            datasets.push({ label: `${proj.name} (spent)`, data: totals.map((t) => t.actual), ...chartColours[colorIndex] });
+            addSeriesPair(`project:${proj.key}`, proj.name, totals, false);
         });
     }
 
@@ -140,24 +147,12 @@ export async function fetchEstimateActualData(params: RefreshParams): Promise<Re
             .filter((t: FlatWorklogData) => !!ticketOf(t))
             .groupBy((t: FlatWorklogData) => ticketOf(t)!)
             .forEach((ticket: { key: string; values: FlatWorklogData[] }) => {
-                const totals = userList.map((u: string) => getUserTotals(ticket.values, u));
-                datasets.push({
-                    label: `${ticket.key} (estimate)`,
-                    data: totals.map((t) => t.estimate || null),
-                    backgroundColor: '',
-                    borderColor: '',
-                });
-                datasets.push({
-                    label: `${ticket.key} (spent)`,
-                    data: totals.map((t) => t.actual || null),
-                    backgroundColor: '',
-                    borderColor: '',
-                });
+                addSeriesPair(`ticket:${ticket.key}`, ticket.key, userList.map((u: string) => getUserTotals(ticket.values, u)), true);
             });
     }
 
     return {
-        chartData: { labels: chartLabels, datasets },
+        chartData: { data: chartLabels.map((label: string, i: number) => ({ key: userList[i], label, values: userValues[i] })), series },
         chartWidth,
     };
 }

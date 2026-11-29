@@ -115,6 +115,8 @@ export {
     type SplitterProps,
 } from 'fluxo-ui';
 
+export { BarChart, chartToImage, LineChart } from 'fluxo-ui/charts';
+export type { BarChartDatum, BarChartSeries, LineChartDatum, LineChartPointInfo, LineChartSeries } from 'fluxo-ui/charts';
 export { useEscapeLayer } from 'fluxo-ui/hooks';
 
 export interface ContextMenuItemInput {

@@ -2,6 +2,8 @@ import type { FlowComposer } from 'fluxo-ui/pdf';
 
 import { inject } from '@services';
 
+import { chartToImage } from '@components';
+
 import { exportCsv } from '../utils/helpers';
 
 import { ExportFormat, getCellExportData } from './export-format';
@@ -10,39 +12,17 @@ function isVisible(el: Element): boolean {
     return (el as HTMLElement).offsetParent !== null;
 }
 
-interface ChartCanvasInfo {
-    canvas: HTMLCanvasElement;
+interface ExportableChart {
+    dataUrl: string;
     width: number;
     height: number;
     title: string;
 }
 
-function getExportableCharts(root: Element): ChartCanvasInfo[] {
-    const wrappers = Array.from(
-        root.querySelectorAll<HTMLElement>('.exportable-image:not([data-no-export-image])'),
-    );
-    const result: ChartCanvasInfo[] = [];
-    for (const wrapper of wrappers) {
-        const canvas = wrapper.querySelector<HTMLCanvasElement>('canvas');
-        if (!canvas) continue;
-        const width = wrapper.offsetWidth || canvas.offsetWidth || canvas.width;
-        const height = wrapper.offsetHeight || canvas.offsetHeight || canvas.height;
-        const titleEl = wrapper.closest('[data-chart-title]');
-        const title = titleEl?.getAttribute('data-chart-title') || '';
-        result.push({ canvas, width, height, title });
-    }
-    return result;
-}
-
-function canvasToDataUrlWithBackground(canvas: HTMLCanvasElement, backgroundColor: string): string {
-    const offscreen = document.createElement('canvas');
-    offscreen.width = canvas.width;
-    offscreen.height = canvas.height;
-    const ctx = offscreen.getContext('2d')!;
-    ctx.fillStyle = backgroundColor;
-    ctx.fillRect(0, 0, offscreen.width, offscreen.height);
-    ctx.drawImage(canvas, 0, 0);
-    return offscreen.toDataURL('image/png');
+async function getExportableCharts(root: Element): Promise<ExportableChart[]> {
+    const wrappers = Array.from(root.querySelectorAll<HTMLElement>('.exportable-image:not([data-no-export-image])')).filter(isVisible);
+    const images = await Promise.all(wrappers.map((wrapper) => chartToImage(wrapper)));
+    return images.flatMap((image, i) => (image ? [{ ...image, title: wrappers[i].closest('[data-chart-title]')?.getAttribute('data-chart-title') || '' }] : []));
 }
 
 const noTableToExportMessage = 'The current view has no table to export as CSV. Switch to a view showing a table and export again.';
@@ -101,9 +81,9 @@ export class ExportHelper {
         const exporter = new Exporter();
         tables.forEach((tbl) => exporter.addTable(tbl));
 
-        const charts = getExportableCharts(root);
+        const charts = await getExportableCharts(root);
         if (charts.length > 0) {
-            exporter.addChartImages(charts.map((c) => ({ dataUrl: canvasToDataUrlWithBackground(c.canvas, '#ffffff'), width: c.width, height: c.height, title: c.title })));
+            exporter.addChartImages(charts);
         }
 
         exporter.export(this.fileName || 'download');
@@ -146,7 +126,7 @@ export class ExportHelper {
             grid: { preset: 'lined', palette: { stripeBackground: pdfStripeColor }, overflowColumns: 'shrink' },
         });
 
-        const charts = getExportableCharts(root);
+        const charts = await getExportableCharts(root);
         if (charts.length > 0) {
             this.addChartsToPdf(createFlow(doc, { gap: pdfChartGap }), charts);
         }
@@ -154,11 +134,10 @@ export class ExportHelper {
         savePdf(doc.build(), `${fileName}.pdf`);
     }
 
-    private addChartsToPdf(flow: FlowComposer, charts: ChartCanvasInfo[]): void {
+    private addChartsToPdf(flow: FlowComposer, charts: ExportableChart[]): void {
         flow.breakPage();
 
-        for (const { canvas, width, height } of charts) {
-            const dataUrl = canvasToDataUrlWithBackground(canvas, '#ffffff');
+        for (const { dataUrl, width, height } of charts) {
             const ratio = Math.min(flow.width / width, 1);
             const imgWidth = width * ratio;
             const imgHeight = height * ratio;
