@@ -1,8 +1,6 @@
 import React, { useCallback, useMemo } from 'react';
 
-import { AutocompleteMulti } from 'fluxo-ui';
-
-import { Button, DateRangePicker, RadioButton, TextInput, type DateRangeValue, type DateSelectedCallbackArg } from '@components';
+import { AutocompleteMulti, Button, DateRangePicker, RadioButton, TextInput, type DateRangeValue, type DateSelectedCallbackArg } from '@components';
 
 import HowToUseSection from './HowToUseSection';
 import type { DateRange, ProjectItem } from './types';

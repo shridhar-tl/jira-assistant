@@ -42,7 +42,6 @@ const sample: BuilderSampleReport = {
                         xAxisField: 'project',
                         yAxisField: 'issues',
                         seriesField: 'status',
-                        stacked: true,
                     }),
                 ],
                 [

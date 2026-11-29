@@ -4,6 +4,7 @@ import classNames from 'classnames';
 
 import { removeField } from '../../../store/field-actions';
 import { useSelectedItemConfig } from '../../../store/pivot-config';
+import type { DragHandleProps } from '../../../types';
 
 import { getFieldSummary } from './field-summary';
 import UnavailableFieldIcon from './UnavailableFieldIcon';
@@ -12,10 +13,10 @@ interface RowConfigItemProps {
     item: any;
     index: number;
     depth: number;
-    dragProps: any;
+    dragProps: DragHandleProps;
 }
 
-export default function RowConfigItem({ item, index, depth, dragProps }: RowConfigItemProps) {
+export default function RowConfigItem({ item, index, depth, dragProps: { dragRef } }: RowConfigItemProps) {
     const removeItem = useCallback(
         (e: React.MouseEvent) => {
             e.stopPropagation();
@@ -40,7 +41,7 @@ export default function RowConfigItem({ item, index, depth, dragProps }: RowConf
             )}
             onClick={itemSelected}
         >
-            <div className="flex items-center gap-2 px-2.5 py-2" ref={dragProps.dragRef}>
+            <div className="flex items-center gap-2 px-2.5 py-2" ref={dragRef}>
                 <span className="fa fa-grip-vertical cursor-move text-xs text-(--text-tertiary)" title="Drag to reorder" />
                 <span className="fa fa-table-list text-xs text-(--text-secondary)" title="Row field" />
                 <span className="min-w-0 flex-1 truncate text-sm font-medium text-(--text-primary)">{item.displayText || item.name}</span>

@@ -1,3 +1,5 @@
+import type { Ref } from 'react';
+
 import type { AgileBoard, SprintSelectionMap } from '@components/shared/sprint-selector';
 
 import type { UserGroup } from '@types';
@@ -6,6 +8,10 @@ export const jqlDataSource = 1;
 export const sprintDataSource = 2;
 
 export type PivotDataSourceType = typeof jqlDataSource | typeof sprintDataSource;
+
+export interface DragHandleProps {
+    dragRef?: Ref<HTMLDivElement>;
+}
 
 export interface PivotReportDefinition {
     id?: number;

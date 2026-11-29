@@ -206,7 +206,7 @@ export default function PiPlannerPage() {
         helper.element = contentRef.current;
         helper.fileName = `${doc?.name || terms.plan} - ${viewLabels[view]}`;
         helper.format = 'XLSX';
-        helper.export();
+        void helper.export();
     };
 
     const renderPlan = () => {

@@ -55,7 +55,6 @@ const sample: BuilderSampleReport = {
             chart('progress-chart', 'chart-stacked-bar', 'ds-progress', {
                 title: 'Issues per version',
                 xAxisField: 'version',
-                stacked: true,
                 series: [
                     { id: 's-todo', label: 'To do', valueField: 'toDo', color: '#94a3b8' },
                     { id: 's-progress', label: 'In progress', valueField: 'inProgress', color: '#3b82f6' },

@@ -33,7 +33,7 @@ function getColsArr(obj: Record<string, any>): string[] {
     return cols;
 }
 
-function getObjVal(row: any, prop: string | Function): any {
+function getObjVal(row: any, prop: string | ((row: any) => any)): any {
     if (typeof prop === 'string') {
         const split = prop.split('.');
         let value = row[split[0]];
@@ -44,6 +44,13 @@ function getObjVal(row: any, prop: string | Function): any {
     } else if (typeof prop === 'function') {
         return prop(row);
     }
+}
+
+function addAllRanges(result: any[], lists: any[]): any[] {
+    for (let i = 0; i < lists.length; i++) {
+        result.addRange(lists[i]);
+    }
+    return result;
 }
 
 function getObject(row: any, clause: any, curItem: any, propPrefix?: string): any[] {
@@ -363,13 +370,12 @@ Array.prototype.last = function <T>(clause?: string | ((item: T, index: number) 
 };
 
 Array.prototype.removeAll = function <T>(clause: ((item: T) => boolean) | T[]): T[] {
-    const arr = this;
     if (typeof clause === 'function') {
         this.removeAll(this.filter(clause));
     } else if (Array.isArray(clause)) {
-        clause.forEach((o: T) => arr.remove(o));
+        clause.forEach((o: T) => this.remove(o));
     }
-    return arr;
+    return this;
 };
 
 Array.prototype.addRange = function <T>(items: T[]): T[] {
@@ -423,25 +429,21 @@ Array.prototype.groupBy = function <T, K, R = T>(
 };
 
 Array.prototype.union = function <T>(clause?: T[] | ((item: T, index: number) => T[])): any[] {
-    let result: any[] = [];
     if (!clause) {
-        clause = this;
-    } else if (Array.isArray(clause)) {
-        result = this;
+        return addAllRanges([], this);
     }
 
     if (Array.isArray(clause)) {
-        for (let i = 0; i < clause.length; i++) {
-            result.addRange(clause[i] as any);
-        }
-    } else {
-        this.forEach((item: T, idx: number) => {
-            const newList = (clause as Function)(item, idx);
-            if (newList) {
-                result.addRange(newList);
-            }
-        });
+        return addAllRanges(this, clause);
     }
+
+    const result: any[] = [];
+    this.forEach((item: T, idx: number) => {
+        const newList = clause(item, idx);
+        if (newList) {
+            result.addRange(newList);
+        }
+    });
     return result;
 };
 
@@ -486,11 +488,10 @@ Array.prototype.leftJoin = function <T, U>(rightArray: U[], onClause: (left: T, 
 };
 
 Array.prototype.findAllIndex = function <T>(clause: (item: T, index: number) => boolean, maxItems?: number): number[] {
-    const source = this;
     const newArray: number[] = [];
 
-    for (let index = 0; index < source.length && (!maxItems || maxItems > newArray.length); index++) {
-        if (clause(source[index], index)) {
+    for (let index = 0; index < this.length && (!maxItems || maxItems > newArray.length); index++) {
+        if (clause(this[index], index)) {
             newArray[newArray.length] = index;
         }
     }
@@ -498,11 +499,10 @@ Array.prototype.findAllIndex = function <T>(clause: (item: T, index: number) => 
 };
 
 Array.prototype.flatten = function <R>(clause: any, filter?: (item: R) => boolean, templ?: any, propPrefix?: string): R[] {
-    const $this = this;
-    const thisLen = $this.length;
+    const thisLen = this.length;
     const resultArray: R[] = [];
     for (let i = 0; i < thisLen; i++) {
-        const row = $this[i];
+        const row = this[i];
         const result = getObject(row, clause, templ ? { ...templ } : {}, propPrefix);
         result.forEach((r: R) => {
             if (!filter || filter(r)) {

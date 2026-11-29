@@ -2,16 +2,13 @@ import * as Excel from 'exceljs';
 
 import { saveAs } from '../utils/helpers';
 
+import { getCellExportData } from './export-format';
+
 interface ChartImageInfo {
     dataUrl: string;
     width: number;
     height: number;
     title: string;
-}
-
-export function getCellExportData(cell: HTMLTableCellElement): string | null {
-    const child = cell.querySelector<HTMLElement>('[data-export-data]');
-    return cell.getAttribute('data-export-data') || child?.getAttribute('data-export-data') || null;
 }
 
 export default class Exporter {
@@ -320,12 +317,6 @@ export default class Exporter {
         }
     }
 }
-
-export const ExportFormat = {
-    XLSX: 'XLSX',
-    CSV: 'CSV',
-    PDF: 'PDF',
-};
 
 function toInt(value: string): number | string {
     if (!value) {

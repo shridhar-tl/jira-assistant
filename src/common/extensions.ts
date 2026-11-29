@@ -229,7 +229,7 @@ if (!Array.prototype.flatten) {
             return cols;
         };
 
-        const getObjVal = (row: any, prop: string | Function): any => {
+        const getObjVal = (row: any, prop: string | ((row: any) => any)): any => {
             if (typeof prop === 'string') {
                 const split = prop.split('.');
                 let value = row[split[0]];

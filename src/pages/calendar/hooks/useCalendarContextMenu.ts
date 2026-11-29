@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 
 import { inject } from '@/services/injector';
 
-import { useContextMenu } from '@components/shared/ContextMenu';
+import { useContextMenu } from '@components/shared/context-menu-context';
 
 import type { Meeting, Worklog } from '@types';
 

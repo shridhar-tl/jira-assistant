@@ -1,9 +1,8 @@
 import { useState } from 'react';
 
-import type { ComponentEvent, ListItem } from 'fluxo-ui';
-
 import { Image } from '@/controls';
 
+import type { ComponentEvent, ListItem } from '@components';
 import { Autocomplete } from '@components';
 
 interface AutoCompleteEditorProps {

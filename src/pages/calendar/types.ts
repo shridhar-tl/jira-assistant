@@ -1,4 +1,4 @@
-import type { CalendarEntry, CalendarViewMode } from 'fluxo-ui';
+import type { CalendarEntry, CalendarViewMode } from '@components';
 
 import type { Meeting, Worklog, WorklogCalendarEntry } from '@types';
 

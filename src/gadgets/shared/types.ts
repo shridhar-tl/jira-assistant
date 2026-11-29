@@ -1,6 +1,6 @@
 import { GadgetActionTypeValue } from '@constants';
 
-import { ExportFormat } from '../../common/Exporter';
+import { ExportFormat } from '../../common/export-format';
 
 export interface GadgetAction {
     type: GadgetActionTypeValue;

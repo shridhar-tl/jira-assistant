@@ -1,12 +1,10 @@
 import 'moment-timezone/builds/moment-timezone-with-data.min.js';
 
-import { ContextMenuManager } from 'fluxo-ui';
-
 import { isPluginBuild } from '@/constants/build-info';
 
 import { inject } from '@services';
 
-import { ConfirmPopoverManager, ErrorBoundary, SnackbarManager, TooltipManager } from '@components';
+import { ContextMenuManager, ConfirmPopoverManager, ErrorBoundary, SnackbarManager, TooltipManager } from '@components';
 
 import { withAuthInfo } from './layouts/authorization';
 import { withInitParams } from './layouts/initialization';

@@ -1,10 +1,12 @@
+type EventHandler = (...args: any[]) => void;
+
 /**
  * Simple event emitter for dashboard-level events
  */
 export class EventEmitter {
-    private events: Map<string, Function[]> = new Map();
+    private events: Map<string, EventHandler[]> = new Map();
 
-    on(event: string, handler: Function) {
+    on(event: string, handler: EventHandler) {
         if (!this.events.has(event)) {
             this.events.set(event, []);
         }
@@ -18,7 +20,7 @@ export class EventEmitter {
         }
     }
 
-    removeListener(event: string, handler: Function) {
+    removeListener(event: string, handler: EventHandler) {
         const handlers = this.events.get(event);
         if (handlers) {
             const index = handlers.indexOf(handler);

@@ -8,6 +8,7 @@ import { Sortable } from '@controls';
 
 import { removeField, updateField } from '../../../store/field-actions';
 import { getGroupItem, useSelectedItemConfig } from '../../../store/pivot-config';
+import type { DragHandleProps } from '../../../types';
 
 import { getFieldSummary } from './field-summary';
 import UnavailableFieldIcon from './UnavailableFieldIcon';
@@ -24,12 +25,12 @@ interface ColItemProps {
     item: any;
     depth: number;
     index: number;
-    dragProps: any;
+    dragProps: DragHandleProps;
     removeItem: (index: number) => void;
     updateItem: (item: any, index: number) => void;
 }
 
-function ColItem({ path, item, depth, index, dragProps, removeItem, updateItem }: ColItemProps) {
+function ColItem({ path, item, depth, index, dragProps: { dragRef }, removeItem, updateItem }: ColItemProps) {
     const propRef = useRef<any>(null);
     useEffect(() => {
         propRef.current = { index, item, updateItem };
@@ -110,7 +111,7 @@ function ColItem({ path, item, depth, index, dragProps, removeItem, updateItem }
             )}
             onClick={itemSelected}
         >
-            <div className="flex cursor-pointer items-center gap-2 px-2.5 py-2" ref={dragProps.dragRef}>
+            <div className="flex cursor-pointer items-center gap-2 px-2.5 py-2" ref={dragRef}>
                 <span className="fa fa-grip-vertical cursor-move text-xs text-(--text-tertiary)" title="Drag to reorder" />
                 {isGrouped ? (
                     <button

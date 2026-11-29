@@ -3,23 +3,25 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import classNames from 'classnames';
-import type {
-    CalendarApi,
-    CalendarViewMode,
-    DateRange,
-    DragInfo,
-    EntryCreateInfo,
-    EntryRenderContext,
-    ResizeInfo,
-    ResolvedCalendarEntry,
-    ToolbarEndRenderProps,
-} from 'fluxo-ui';
-import { Calendar as FluxoCalendar } from 'fluxo-ui';
 
 import { useService } from '@/services/injector';
 import { useWorklogStore } from '@/stores/worklog-store';
 
-import { CalendarNavigation, ChangeTracker, Modal } from '@components';
+import {
+    Calendar as FluxoCalendar,
+    CalendarNavigation,
+    ChangeTracker,
+    Modal,
+    type CalendarApi,
+    type CalendarDateRange,
+    type CalendarDragInfo,
+    type CalendarEntryCreateInfo,
+    type CalendarResizeInfo,
+    type CalendarToolbarEndRenderProps,
+    type CalendarViewMode,
+    type EntryRenderContext,
+    type ResolvedCalendarEntry,
+} from '@components';
 
 import type { Meeting, Worklog } from '@types';
 
@@ -61,7 +63,7 @@ export default function Calendar({
     onTitleChange,
 }: CalendarProps) {
     const apiRef = useRef<CalendarApi | null>(null);
-    const dateRangeRef = useRef<DateRange | null>(null);
+    const dateRangeRef = useRef<CalendarDateRange | null>(null);
     const [fullView, setFullView] = useState(false);
     const [zoomIn, setZoomIn] = useState(false);
     const [uploading, setUploading] = useState(false);
@@ -268,7 +270,7 @@ export default function Calendar({
 
     // Entry creation handler (user drags on empty time slot or double-clicks)
     const handleEntryCreate = useCallback(
-        (info: EntryCreateInfo) => {
+        (info: CalendarEntryCreateInfo) => {
             const isMonthMode = info.view === 'dayGridMonth' && !isGadget;
 
             if (!isMonthMode && info.allDay) {
@@ -326,7 +328,7 @@ export default function Calendar({
     );
 
     const handleEntryDrop = useCallback(
-        async (info: DragInfo) => {
+        async (info: CalendarDragInfo) => {
             const entry = info.entry.originalEntry || info.entry;
             const data = entry.data as unknown as CalendarEntryData;
             if (data?.entryType === 1) {
@@ -343,7 +345,7 @@ export default function Calendar({
     );
 
     const handleEntryResize = useCallback(
-        async (info: ResizeInfo) => {
+        async (info: CalendarResizeInfo) => {
             const entry = info.entry.originalEntry || info.entry;
             const data = entry.data as unknown as CalendarEntryData;
             if (data?.entryType === 1) {
@@ -359,7 +361,7 @@ export default function Calendar({
     );
 
     const handleDateRangeChange = useCallback(
-        (range: DateRange) => {
+        (range: CalendarDateRange) => {
             const prev = dateRangeRef.current;
             const datesChanged = !prev || range.start.getTime() !== prev.start.getTime() || range.end.getTime() !== prev.end.getTime();
 
@@ -373,7 +375,7 @@ export default function Calendar({
     );
 
     const handleVisibleRangeChange = useCallback(
-        (range: DateRange) => {
+        (range: CalendarDateRange) => {
             const navRange = dateRangeRef.current;
             if (!navRange) {
                 dateRangeRef.current = range;
@@ -513,7 +515,7 @@ export default function Calendar({
     const useEmbeddedHeader = isGadget && !!headerSlotEl;
 
     const toolbarEndContent = useCallback(
-        (components: ToolbarEndRenderProps) => (
+        (components: CalendarToolbarEndRenderProps) => (
             <CalendarToolbar
                 viewMode={currentViewMode}
                 pendingWorklogCount={pendingWorklogCount}
