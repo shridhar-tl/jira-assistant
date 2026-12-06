@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { ScrollableTable } from '../../../components/shared';
 import { getComponentFor, normalizeType } from '../../../display-controls';
 import { useWorklogStore } from '../datastore';
+import useReportColumnLayout, { type ReportSettingsChanged } from '../useReportColumnLayout';
 
 import GroupBody from './GroupBody';
 import GroupHead from './GroupHead';
@@ -14,9 +15,11 @@ interface IssueDayWiseGridProps {
     boardId?: string;
     exportSheetName: string;
     costView?: boolean;
+    onSettingsChanged?: ReportSettingsChanged;
 }
 
-export default function IssueDayWiseGrid({ boardId, exportSheetName, costView }: IssueDayWiseGridProps) {
+export default function IssueDayWiseGrid({ boardId, exportSheetName, costView, onSettingsChanged }: IssueDayWiseGridProps) {
+    const columnLayout = useReportColumnLayout('issueDayWise', onSettingsChanged);
     const { splitWorklogDays, fields } = useWorklogStore();
     const { optional, daywiseFields } = fields || {};
 
@@ -34,7 +37,7 @@ export default function IssueDayWiseGrid({ boardId, exportSheetName, costView }:
     }, [optional, daywiseFields, splitWorklogDays]);
 
     return (
-        <ScrollableTable className="table-bordered" exportSheetName={exportSheetName}>
+        <ScrollableTable className="table-bordered" exportSheetName={exportSheetName} resizableColumns reorderableColumns {...columnLayout}>
             <GroupHead additionalCols={additionalCols} boardId={boardId} />
             <GroupBody additionalCols={additionalCols} boardId={boardId} costView={costView} />
         </ScrollableTable>

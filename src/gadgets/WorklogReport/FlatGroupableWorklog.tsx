@@ -54,7 +54,7 @@ function FlatGroupableWorklog({
 }: ConnectedProps) {
     const [columns] = useState(() => getColumnSettings(formatTicket));
     const columnIds = useMemo<string[]>(() => columns.map((c: any) => c.id || c.field), [columns]);
-    const { groupBy, groupFoldable, sortField, isDesc, displayColumns: savedColumns } = flatTableSettings || {};
+    const { groupBy, groupFoldable, sortField, isDesc, displayColumns: savedColumns, columnLayout } = flatTableSettings || {};
 
     const displayColumns = useMemo(() => {
         const hidden = getHiddenColumns(savedColumns, columnIds);
@@ -98,6 +98,7 @@ function FlatGroupableWorklog({
             groupFoldable={groupFoldable}
             sortField={sortField}
             isDesc={isDesc}
+            columnLayout={columnLayout}
             noRowsMessage="No worklog details available"
         />
     );

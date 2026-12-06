@@ -18,7 +18,7 @@ import { UserDateWiseWorklog, type DateWiseWorklogItem } from '../components/sha
 import DateRangePicker, { resolveDateRange } from '../controls/DateRangePicker';
 import { formatTs } from '../services/utils-service';
 
-import { GadgetContainer, dashboardEventEmitter, useBaseGadget, type BaseGadgetProps } from './BaseGadget';
+import { GadgetContainer, dashboardEventEmitter, useBaseGadget, useGadgetColumnLayout, type BaseGadgetProps } from './BaseGadget';
 import { GadgetTitle } from './constants';
 
 function DateWiseWorklog(props: BaseGadgetProps) {
@@ -34,6 +34,7 @@ function DateWiseWorklog(props: BaseGadgetProps) {
     const { setIsLoading, addWorklog, editWorklog, performAction, settingsRef, saveSettings } = gadgetHook;
     const { $worklog, $message } = inject('WorklogService', 'MessageService');
     const { resolveUploadOptions, mergeConfirmation } = useWorklogMerge();
+    const columnLayout = useGadgetColumnLayout(props, gadgetHook);
     const timerKey = useWorklogStore((s) => s.timerEntry?.key);
     const timerNeedsReload = useWorklogStore((s) => s.needReload);
 
@@ -138,6 +139,7 @@ function DateWiseWorklog(props: BaseGadgetProps) {
                 showContext={showContext}
                 editWorklog={editWorklog}
                 setLoader={setIsLoading}
+                {...columnLayout}
             />
             <ChangeTracker
                 key={timerKey}

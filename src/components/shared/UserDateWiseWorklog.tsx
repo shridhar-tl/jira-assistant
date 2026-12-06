@@ -8,7 +8,7 @@ import { resolveDateRange } from '../../controls/DateRangePicker';
 import Link from '../../controls/Link';
 import { formatTs, getRowStatus } from '../../services/utils-service';
 
-import { Column, NoDataRow, ScrollableTable, TBody, THead } from './ScrollableTable';
+import { Column, NoDataRow, ScrollableTable, TBody, THead, TRow, type TableColumnLayout } from './ScrollableTable';
 
 interface TicketLogEntry {
     id: number;
@@ -34,11 +34,13 @@ interface UserDateWiseWorklogProps {
     showContext?: (e: React.MouseEvent, b: DateWiseWorklogItem) => void;
     editWorklog?: (id: number | string) => void;
     setLoader?: (loading: boolean) => void;
+    columnLayout?: TableColumnLayout;
+    onColumnLayoutChange?: (layout: TableColumnLayout) => void;
 }
 
 export type { DateWiseWorklogItem };
 
-function UserDateWiseWorklog({ lastUpdated, settings, showContext, editWorklog, setLoader }: UserDateWiseWorklogProps) {
+function UserDateWiseWorklog({ lastUpdated, settings, showContext, editWorklog, setLoader, columnLayout, onColumnLayoutChange }: UserDateWiseWorklogProps) {
     const [worklogs, setWorklogs] = useState<DateWiseWorklogItem[] | false>(false);
     const { $worklog, $userutils, $session } = inject('WorklogService', 'UserUtilsService', 'SessionService');
     const maxHours = ($session.CurrentUser?.maxHours || 8) * 60 * 60;
@@ -66,29 +68,36 @@ function UserDateWiseWorklog({ lastUpdated, settings, showContext, editWorklog, 
     const getWorklogUrl = (ticketNo: string, worklogId: number | string) => $userutils.getWorklogUrl(ticketNo, worklogId);
 
     return (
-        <ScrollableTable dataset={worklogs} exportSheetName="Datewise worklog">
+        <ScrollableTable
+            dataset={worklogs}
+            exportSheetName="Datewise worklog"
+            resizableColumns
+            reorderableColumns
+            columnLayout={columnLayout}
+            onColumnLayoutChange={onColumnLayoutChange}
+        >
             <THead>
-                <tr>
-                    <Column sortBy="dateLogged" style={{ width: '100px' }}>
+                <TRow>
+                    <Column id="dateLogged" sortBy="dateLogged" style={{ width: '100px' }}>
                         Logged Date
                     </Column>
-                    <Column sortBy="totalHours">Total Hours</Column>
-                    <Column sortBy="uploaded">Uploaded</Column>
-                    <Column sortBy="pendingUpload">Pending Upload</Column>
-                    <Column>Ticket List</Column>
-                </tr>
+                    <Column id="totalHours" sortBy="totalHours">Total Hours</Column>
+                    <Column id="uploaded" sortBy="uploaded">Uploaded</Column>
+                    <Column id="pendingUpload" sortBy="pendingUpload">Pending Upload</Column>
+                    <Column id="ticketList">Ticket List</Column>
+                </TRow>
             </THead>
             <TBody className="no-log-bg-hl">
                 {(b: DateWiseWorklogItem) => (
-                    <tr key={b.dateLogged} onContextMenu={showContext ? (e) => showContext(e, b) : undefined} className={b.rowClass}>
-                        <td>{$userutils.formatDate(b.dateLogged)}</td>
-                        <td className="log-indi-cntr">
+                    <TRow key={b.dateLogged} onContextMenu={showContext ? (e) => showContext(e, b) : undefined} className={b.rowClass}>
+                        <td key="dateLogged">{$userutils.formatDate(b.dateLogged)}</td>
+                        <td key="totalHours" className="log-indi-cntr">
                             {formatTs(b.totalHours)}
                             {b.totalSecs > 0 && <WorklogIndicator value={b.totalSecs} maxHours={maxHours} />}
                         </td>
-                        <td>{formatTs(b.uploaded)}</td>
-                        <td>{formatTs(b.pendingUpload)}</td>
-                        <td style={{ overflow: 'visible', maxWidth: 'none' }}>
+                        <td key="uploaded">{formatTs(b.uploaded)}</td>
+                        <td key="pendingUpload">{formatTs(b.pendingUpload)}</td>
+                        <td key="ticketList" style={{ maxWidth: 'none' }}>
                             <ul className="flex flex-row gap-1.5 py-0.5">
                                 {b.ticketList.map((ld, x) => (
                                     <li key={x} className="list-none shrink-0">
@@ -123,7 +132,7 @@ function UserDateWiseWorklog({ lastUpdated, settings, showContext, editWorklog, 
                                 ))}
                             </ul>
                         </td>
-                    </tr>
+                    </TRow>
                 )}
             </TBody>
             <NoDataRow span={5}>No worklog exists for selected date range!</NoDataRow>

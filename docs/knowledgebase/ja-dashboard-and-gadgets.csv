@@ -44,3 +44,10 @@ For both, the date range is set in the widget or gadget settings. A quick range 
 'Team Daywise Worklog' shows the full JA Worklog Report for the configured user groups. In its settings choose the date range (or the sprints of boards), the user groups via 'User Groups', and the datasource, formatting, fields and filters via 'Settings', the same options as the Worklog Report gadget. Adding worklogs from the report is disabled in this widget.
 'Worklog timer' needs no settings.
 This capability is available only with the Jira Assistant Cloud app and not with the JA extension or JA Web versions."
+"Resizing and rearranging table columns in gadgets","The tables in Jira Assistant (JA) dashboard gadgets let you change the width and the order of their columns, for example to widen the Summary column when the ticket summary is cut off.
+Resize a column: drag the right edge of its header. Double-click the edge to go back to the automatic width. With the keyboard, focus the edge and use the left and right arrow keys (hold Shift for bigger steps). A column cannot be made narrower than a small minimum width, so that it can always be widened again.
+Rearrange columns: drag a column header and drop it before or after another column header of the same table.
+Columns that are not useful to resize or move, such as the selection checkbox column and the Actions column, stay fixed.
+The widths and the order are saved with the settings of each gadget, so every gadget, even another copy of the same gadget, keeps its own layout. This applies to My Open Tickets, Bookmarks, Logged Work [Daywise], Logged Work [Ticketwise], Worklog [Pending Upload], My Reports, Time in Status (Bottlenecks and Issues views) and the Worklog Report tabs listed in its own help.
+Report Builder report gadgets let you resize the columns of their tables, and the widths are saved with the gadget; their columns are not rearranged from the gadget, as the column order is defined in the report itself.
+In the Jira Cloud app widgets placed on Jira dashboards, changes to the column widths and order last only until the page is reloaded."

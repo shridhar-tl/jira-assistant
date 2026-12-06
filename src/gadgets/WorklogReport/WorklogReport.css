@@ -98,6 +98,10 @@
 
     .data-center {
         text-align: center;
+
+        > th > div {
+            justify-content: center;
+        }
     }
 
     .data-left {
@@ -270,6 +274,11 @@
 
     tr[data-row-id='ticket']:nth-child(even) {
         background-color: color-mix(in srgb, var(--bg-secondary) 60%, transparent);
+    }
+
+    td[data-col-sized] > .wl-ticket-detail {
+        min-width: 0;
+        max-width: none;
     }
 
     .wl-ticket-detail {

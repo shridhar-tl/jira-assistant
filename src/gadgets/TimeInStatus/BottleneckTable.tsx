@@ -2,6 +2,8 @@ import { memo, useCallback, useState, type MouseEvent, type ReactNode } from 're
 
 import classNames from 'classnames';
 
+import { Column, ScrollableTable, THead, TRow, type TableColumnLayout } from '@components/shared';
+
 import { statusCategoryLabels } from './constants';
 import { formatDuration } from './format-utils';
 import IssueKeyLink from './IssueKeyLink';
@@ -14,6 +16,8 @@ export interface OpenStatusIssues {
 interface BottleneckTableProps {
     model: TimeInStatusModel;
     onOpenIssues: OpenStatusIssues;
+    columnLayout?: TableColumnLayout;
+    onColumnLayoutChange?: (layout: TableColumnLayout) => void;
 }
 
 interface StatusRowProps {
@@ -25,7 +29,7 @@ interface StatusRowProps {
     onOpenIssues: OpenStatusIssues;
 }
 
-const headClass = 'sticky top-0 z-2 border-b border-(--border-primary) bg-(--bg-secondary) px-2 py-1.5 font-semibold text-(--text-primary)';
+const headClass = 'min-w-0 px-2 py-1.5';
 const cellClass = 'border-b border-(--border-primary) px-2 py-1.5 tabular-nums';
 
 const StatusRow = memo(function StatusRow({ stats, maxAvg, color, dayLength, groupName, onOpenIssues }: StatusRowProps) {
@@ -36,12 +40,12 @@ const StatusRow = memo(function StatusRow({ stats, maxAvg, color, dayLength, gro
     const openIssues = (e: MouseEvent<HTMLElement>) => onOpenIssues(e.currentTarget, stats, groupName);
 
     return (
-        <tr
+        <TRow
             className={classNames('cursor-pointer hover:bg-(--bg-hover)', { 'bg-amber-50/60 dark:bg-amber-900/15': isBottleneck })}
             onClick={openIssues}
             title="Click to see the issues"
         >
-            <td className={classNames(cellClass, 'min-w-40')} data-export-data={isBottleneck ? `${status.name} (bottleneck)` : status.name}>
+            <td key="status" className={classNames(cellClass, 'min-w-40')} data-export-data={isBottleneck ? `${status.name} (bottleneck)` : status.name}>
                 <div className="flex items-center gap-2">
                     <span className="h-3 w-3 shrink-0 rounded-sm" style={{ backgroundColor: color }} />
                     <span className="truncate font-medium text-(--text-primary)">{status.name}</span>
@@ -54,10 +58,16 @@ const StatusRow = memo(function StatusRow({ stats, maxAvg, color, dayLength, gro
                     )}
                 </div>
             </td>
-            <td className={classNames(cellClass, 'text-(--text-secondary)')}>{statusCategoryLabels[status.category]}</td>
-            <td className={classNames(cellClass, 'text-right text-(--text-primary)')}>{currentCount || ''}</td>
-            <td className={classNames(cellClass, 'text-right text-(--text-primary)')}>{visitedCount}</td>
-            <td className={classNames(cellClass, 'min-w-36')}>
+            <td key="category" className={classNames(cellClass, 'text-(--text-secondary)')}>
+                {statusCategoryLabels[status.category]}
+            </td>
+            <td key="currentCount" className={classNames(cellClass, 'text-right text-(--text-primary)')}>
+                {currentCount || ''}
+            </td>
+            <td key="visitedCount" className={classNames(cellClass, 'text-right text-(--text-primary)')}>
+                {visitedCount}
+            </td>
+            <td key="avg" className={classNames(cellClass, 'min-w-36')}>
                 <div className="flex items-center gap-2">
                     <span className="w-16 shrink-0 text-right font-semibold text-(--text-primary)">{formatDuration(avg, dayLength)}</span>
                     <span className="h-2 min-w-12 flex-1 overflow-hidden rounded-full bg-(--bg-tertiary)">
@@ -65,8 +75,10 @@ const StatusRow = memo(function StatusRow({ stats, maxAvg, color, dayLength, gro
                     </span>
                 </div>
             </td>
-            <td className={classNames(cellClass, 'text-right text-(--text-primary)')}>{formatDuration(median, dayLength)}</td>
-            <td className={classNames(cellClass, 'text-right text-(--text-primary)')} data-export-data={formatDuration(max, dayLength)}>
+            <td key="median" className={classNames(cellClass, 'text-right text-(--text-primary)')}>
+                {formatDuration(median, dayLength)}
+            </td>
+            <td key="max" className={classNames(cellClass, 'text-right text-(--text-primary)')} data-export-data={formatDuration(max, dayLength)}>
                 <div className="flex flex-col items-end">
                     <span>{formatDuration(max, dayLength)}</span>
                     {longest && max > 0 && (
@@ -76,8 +88,10 @@ const StatusRow = memo(function StatusRow({ stats, maxAvg, color, dayLength, gro
                     )}
                 </div>
             </td>
-            <td className={classNames(cellClass, 'text-right text-(--text-secondary)')}>{formatDuration(total, dayLength)}</td>
-        </tr>
+            <td key="total" className={classNames(cellClass, 'text-right text-(--text-secondary)')}>
+                {formatDuration(total, dayLength)}
+            </td>
+        </TRow>
     );
 });
 
@@ -114,7 +128,7 @@ function getMaxAvg(group: GroupSummary): number {
     return group.statuses.reduce((max, s) => Math.max(max, s.avg), 0);
 }
 
-function BottleneckTable({ model, onOpenIssues }: BottleneckTableProps) {
+function BottleneckTable({ model, onOpenIssues, columnLayout, onColumnLayoutChange }: BottleneckTableProps) {
     const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
     const { dayLength, statusColors, groups, overall } = model;
     const isGrouped = groups.length > 0;
@@ -147,26 +161,44 @@ function BottleneckTable({ model, onOpenIssues }: BottleneckTableProps) {
     };
 
     return (
-        <div className="min-h-0 flex-1 overflow-auto rounded-lg border border-(--border-primary)">
-            <table className="exportable w-full border-separate border-spacing-0 text-xs" data-export-sheet-name="Time in status">
-                <thead>
-                    <tr>
-                        <th className={classNames(headClass, 'text-left')}>Status</th>
-                        <th className={classNames(headClass, 'text-left')}>Category</th>
-                        <th className={classNames(headClass, 'text-right')} title="Issues that are currently in this status">
+        <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-(--border-primary)">
+            <ScrollableTable
+                exportSheetName="Time in status"
+                className="w-full text-xs"
+                containerStyle={{ height: '100%' }}
+                resizableColumns
+                reorderableColumns
+                columnLayout={columnLayout}
+                onColumnLayoutChange={onColumnLayoutChange}
+            >
+                <THead>
+                    <TRow>
+                        <Column id="status" className={headClass}>
+                            Status
+                        </Column>
+                        <Column id="category" className={headClass}>
+                            Category
+                        </Column>
+                        <Column id="currentCount" className={headClass} title="Issues that are currently in this status">
                             Currently in
-                        </th>
-                        <th className={classNames(headClass, 'text-right')} title="Issues that spent time in this status">
+                        </Column>
+                        <Column id="visitedCount" className={headClass} title="Issues that spent time in this status">
                             Issues
-                        </th>
-                        <th className={classNames(headClass, 'text-left')}>Average time</th>
-                        <th className={classNames(headClass, 'text-right')}>Median</th>
-                        <th className={classNames(headClass, 'text-right')} title="Longest time spent by a single issue">
+                        </Column>
+                        <Column id="avg" className={headClass}>
+                            Average time
+                        </Column>
+                        <Column id="median" className={headClass}>
+                            Median
+                        </Column>
+                        <Column id="max" className={headClass} title="Longest time spent by a single issue">
                             Max
-                        </th>
-                        <th className={classNames(headClass, 'text-right')}>Total</th>
-                    </tr>
-                </thead>
+                        </Column>
+                        <Column id="total" className={headClass}>
+                            Total
+                        </Column>
+                    </TRow>
+                </THead>
                 <tbody>
                     {!isGrouped && renderRows(overall, null)}
                     {isGrouped &&
@@ -182,7 +214,7 @@ function BottleneckTable({ model, onOpenIssues }: BottleneckTableProps) {
                             </GroupRows>
                         ))}
                 </tbody>
-            </table>
+            </ScrollableTable>
         </div>
     );
 }

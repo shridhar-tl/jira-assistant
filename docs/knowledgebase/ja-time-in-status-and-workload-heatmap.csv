@@ -23,6 +23,7 @@ Durations are not clipped to the sprint dates: the full status history of each i
 Until a sprint is chosen the report shows 'Choose the sprints from the header to view the report.' Sprint selection and boards are saved with the report / gadget / widget settings."
 "Bottlenecks view in Time in Status report","The Bottlenecks view of the Jira Assistant (JA) Time in Status report has one row per status with columns: Status, Category (To Do / In Progress / Done), Currently in (issues currently in that status), Issues (issues that spent time in that status), Average time, Median, Max (longest time by a single issue), Total.
 Average, median, max and total are computed over the issues that visited the status. Time from repeated visits to the same status by an issue is added together.
+Its columns can be resized and rearranged by dragging their headers, and the layout is saved with the report settings.
 The bottleneck is the In Progress category status with the highest average time; it is highlighted in the table and shown in the Bottleneck summary card. To Do and Done statuses are never marked as bottleneck.
 Clicking a status row opens a popup listing its issues sorted by time spent (longest first), tagged 'Currently here' or 'Partial history' where applicable."
 "Grouping in Time in Status report","In the Bottlenecks view of the Jira Assistant (JA) Time in Status report, use the 'Group by' dropdown to split the status statistics into collapsible groups.
@@ -37,7 +38,7 @@ Bottleneck: In Progress status with the highest average time per issue. Shows 'N
 "Issues view in Time in Status report","The Issues view of the Jira Assistant (JA) Time in Status report lists one row per issue with issue key and summary plus selectable columns.
 Available columns: Project, Issue type, Status, Assignee, Reporter, Created, Parent, Epic, Story points, Original estimate, Σ Original estimate, Remaining estimate, Σ Remaining estimate, Lead time, Cycle time, In current status, Status timeline, Time per status (one column per status).
 Default columns: Status, Assignee, Lead time, Cycle time, In current status, Status timeline, Time per status.
-Tools: 'Search issues' text search, filter by current status, 'Choose columns', click column header to sort, timeline scale Proportional or Calendar. Column selection, sort and timeline scale are saved with the report settings.
+Tools: 'Search issues' text search, filter by current status, 'Choose columns', click column header to sort, timeline scale Proportional or Calendar. Column selection, sort and timeline scale are saved with the report settings. Columns can be resized by dragging the right edge of their header and rearranged by dragging the header; the widths and order are saved with the report settings too.
 Clicking an issue key opens it in Jira; worklog can be added from the issue key menu. Epic and Story points columns need the Epic and Story point fields mapped in JA settings."
 "Status timeline in Time in Status report","The Status timeline column in the Jira Assistant (JA) Time in Status Issues view draws each issue's status history as a coloured bar, one segment per status visit; hover a segment to see status, start, end and duration.
 Scale 'Proportional': each bar fills the full width, segment widths are proportional to time in each status of that issue.

@@ -7,11 +7,11 @@ import { inject } from '@services';
 import { Button, Checkbox, Modal, TextInput, type ComponentEvent } from '@components';
 
 import { notifyReportsListChanged } from '../components/ReportSelectList';
-import { Column, NoDataRow, ScrollableTable, TBody, THead } from '../components/shared/ScrollableTable';
+import { Column, NoDataRow, ScrollableTable, TBody, THead, TRow } from '../components/shared/ScrollableTable';
 import { Dialog } from '../dialogs/CommonDialog';
 import { builderReportType } from '../pages/reports/report-builder/report-store';
 
-import { GadgetContainer, useBaseGadget, type BaseGadgetProps } from './BaseGadget';
+import { GadgetContainer, useBaseGadget, useGadgetColumnLayout, type BaseGadgetProps } from './BaseGadget';
 import { GadgetTitle } from './constants';
 
 interface ReportItem {
@@ -75,6 +75,7 @@ export default function MyReports(props: BaseGadgetProps) {
     });
 
     const { setIsLoading } = gadgetHook;
+    const columnLayout = useGadgetColumnLayout(props, gadgetHook);
 
     const refreshData = useCallback(() => {
         setIsLoading(true);
@@ -297,33 +298,33 @@ export default function MyReports(props: BaseGadgetProps) {
 
     return (
         <GadgetContainer {...props} gadgetHook={gadgetHook} refreshData={refreshData} customActions={customActions}>
-            <ScrollableTable dataset={reportsList} exportSheetName="My reports">
+            <ScrollableTable dataset={reportsList} exportSheetName="My reports" resizableColumns reorderableColumns {...columnLayout}>
                 <THead>
-                    <tr>
+                    <TRow>
                         <Column className="w-10 min-w-10" noExport>
                             <Checkbox checked={selAllChk} onChange={selectAll} />
                         </Column>
-                        <Column sortBy="queryName">Report name</Column>
-                        <Column sortBy="reportType">Report type</Column>
-                        <Column sortBy="outputCount">Output fields</Column>
-                        <Column sortBy="sortDate">Created on</Column>
+                        <Column id="queryName" sortBy="queryName">Report name</Column>
+                        <Column id="reportType" sortBy="reportType">Report type</Column>
+                        <Column id="outputCount" sortBy="outputCount">Output fields</Column>
+                        <Column id="createdOn" sortBy="sortDate">Created on</Column>
                         <Column className="w-24 min-w-24 text-center" noExport>
                             Actions
                         </Column>
-                    </tr>
+                    </TRow>
                 </THead>
                 <TBody>
                     {(r: ReportItem) => {
                         const canView = !!getReportPath(r);
                         return (
-                            <tr key={r.id} data-test-id={`report-${r.id}`}>
+                            <TRow key={r.id} data-test-id={`report-${r.id}`}>
                                 <td className="text-center">
                                     <Checkbox checked={r.selected} onChange={() => toggleRow(r.id)} />
                                 </td>
-                                <td className="font-medium">{r.queryName}</td>
-                                <td>{getReportTypeLabel(r)}</td>
-                                <td>{r.outputCount ?? '-'}</td>
-                                <td>{r.displayDate}</td>
+                                <td key="queryName" className="font-medium">{r.queryName}</td>
+                                <td key="reportType">{getReportTypeLabel(r)}</td>
+                                <td key="outputCount">{r.outputCount ?? '-'}</td>
+                                <td key="createdOn">{r.displayDate}</td>
                                 <td className="text-center">
                                     <div className="flex justify-center gap-1">
                                         <Button
@@ -343,7 +344,7 @@ export default function MyReports(props: BaseGadgetProps) {
                                         />
                                     </div>
                                 </td>
-                            </tr>
+                            </TRow>
                         );
                     }}
                 </TBody>

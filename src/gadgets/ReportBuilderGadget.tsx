@@ -7,7 +7,7 @@ import { Button } from '@components';
 import type { ReportViewerHandle } from '@components/report-viewer';
 
 import { loadBuilderReport, type SavedBuilderReport } from '../pages/reports/report-builder/report-store';
-import BuilderReportViewer from '../pages/reports/report-builder/viewer/BuilderReportViewer';
+import BuilderReportViewer, { type ReportColumnWidths } from '../pages/reports/report-builder/viewer/BuilderReportViewer';
 import { pickDefinedParameterValues } from '../pages/reports/report-builder/viewer/parameter-values';
 
 import { GadgetContainer, useBaseGadget, type BaseGadgetProps } from './BaseGadget';
@@ -29,6 +29,7 @@ export default function ReportBuilderGadget(props: ReportBuilderGadgetProps) {
     const [reloadCount, setReloadCount] = useState(0);
     const [loaded, setLoaded] = useState<LoadedReport | null>(null);
     const [initialParameters] = useState(() => props.settings?.parameters as Record<string, unknown> | undefined);
+    const [columnWidths, setColumnWidths] = useState(() => props.settings?.columnWidths as ReportColumnWidths | undefined);
     const viewerRef = useRef<ReportViewerHandle>(null);
     const navigate = useNavigate();
     const { userId } = useParams<{ userId?: string }>();
@@ -63,6 +64,17 @@ export default function ReportBuilderGadget(props: ReportBuilderGadgetProps) {
             saveSettings();
         },
         [report, settingsRef, saveSettings],
+    );
+
+    const handleColumnResize = useCallback(
+        (componentId: string, columnId: string, width: number) => {
+            const current = settingsRef.current.columnWidths as ReportColumnWidths | undefined;
+            const widths: ReportColumnWidths = { ...current, [componentId]: { ...current?.[componentId], [columnId]: width } };
+            settingsRef.current = { ...settingsRef.current, columnWidths: widths };
+            setColumnWidths(widths);
+            saveSettings();
+        },
+        [settingsRef, saveSettings],
     );
 
     const refresh = useCallback(() => {
@@ -127,6 +139,8 @@ export default function ReportBuilderGadget(props: ReportBuilderGadgetProps) {
                         onParameterChange={handleParameterChange}
                         viewerRef={viewerRef}
                         hideToolbar
+                        columnWidths={columnWidths}
+                        onColumnResize={handleColumnResize}
                     />
                 </div>
             )}

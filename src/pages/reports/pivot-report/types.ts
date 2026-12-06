@@ -23,6 +23,7 @@ export interface PivotReportDefinition {
     sprintSelection: SprintSelectionMap;
     fields: PivotFieldConfig[];
     sprintsParameter?: SprintsParameterConfig;
+    columnWidths?: Record<string, number>;
     sampleId?: string;
     createdBy?: string;
     hasChanges?: boolean;
@@ -136,6 +137,7 @@ export interface FieldGroup {
 }
 
 export interface ReportCell {
+    key?: string;
     value?: any;
     headerText?: string;
     tagProps?: Record<string, any>;

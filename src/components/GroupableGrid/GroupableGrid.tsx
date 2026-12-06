@@ -1,10 +1,11 @@
-import { Fragment, useCallback, useMemo, useState } from 'react';
+import { Fragment, useCallback, useId, useMemo, useState } from 'react';
 
 import classNames from 'classnames';
 
 import { Draggable } from '../../controls';
 import { convertToDate, getPathValue } from '../../utils/helpers';
-import { Column, NoDataRow, ScrollableTable, TBody, THead, TRow } from '../shared/ScrollableTable';
+import { applyColumnOrder } from '../shared/scrollable-table-widths';
+import { Column, NoDataRow, ScrollableTable, TBody, THead, TRow, type TableColumnLayout } from '../shared/ScrollableTable';
 
 import ColumnList from './ColumnList';
 import './GroupableGrid.css';
@@ -13,6 +14,7 @@ import type {
     ColumnDefinition,
     ColumnSchema,
     GroupableGridProps,
+    GroupableGridSettings,
     GroupByOption,
     GroupedColumnSchema,
     GroupedRow,
@@ -255,6 +257,21 @@ function sortGroupedData(
 
 type CellRendererFn = (c: ColumnSchema, ci: number) => any;
 
+const columnItemType = 'column';
+const groupColumnPrefix = 'group:';
+const getSchemaId = (c: ColumnSchema) => c.id;
+
+/**
+ * The table only knows the order of the visible columns. Hidden columns keep their position relative to the others.
+ */
+function mergeColumnOrder(layout: TableColumnLayout, allColumns: ColumnSchema[]): TableColumnLayout {
+    if (!layout.order) {
+        return layout;
+    }
+    const order = applyColumnOrder(allColumns.map(getSchemaId), layout.order, (id) => id);
+    return { ...layout, order };
+}
+
 function renderFoldableGroupRow(
     g: GroupedRow,
     i: number,
@@ -382,17 +399,33 @@ export default function GroupableGrid({
     isDesc: initialIsDesc,
     hideGroups,
     className,
+    columnLayout,
     onChange,
 }: GroupableGridProps) {
+    const dragContainerId = `groupable-grid-${useId()}`;
+    const columnDragSource = useMemo(() => ({ type: columnItemType, containerId: dragContainerId }), [dragContainerId]);
     const [showColumns, setShowColumns] = useState<boolean | null>(null);
     const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(() => new Set());
     // Stores sort-override alongside the base data it was derived from so we can
     // invalidate it purely during render when the base data changes (no effect needed).
     const [sortOverride, setSortOverride] = useState<{ baseData: any[]; sorted: any[] } | null>(null);
 
-    const allColumns = useMemo(
-        () => getColumnSchema(columnDefs, initialDisplayColumns, globalSort, globalGrouping),
-        [columnDefs, initialDisplayColumns, globalSort, globalGrouping],
+    const columnOrder = columnLayout?.order;
+    const allColumns = useMemo(() => {
+        const schema = getColumnSchema(columnDefs, initialDisplayColumns, globalSort, globalGrouping);
+        return Array.isArray(columnOrder) ? applyColumnOrder(schema, columnOrder, getSchemaId) : schema;
+    }, [columnDefs, initialDisplayColumns, globalSort, globalGrouping, columnOrder]);
+
+    const currentSettings = useMemo<GroupableGridSettings>(
+        () => ({
+            groupBy: initialGroupBy,
+            groupFoldable: initialGroupFoldable,
+            displayColumns: initialDisplayColumns,
+            sortField: initialSortField,
+            isDesc: initialIsDesc,
+            columnLayout,
+        }),
+        [initialGroupBy, initialGroupFoldable, initialDisplayColumns, initialSortField, initialIsDesc, columnLayout],
     );
 
     const groupBySchema = useMemo(() => getGroupedColumnSchema(initialGroupBy, allColumns), [initialGroupBy, allColumns]);
@@ -481,11 +514,14 @@ export default function GroupableGrid({
                     allowGrouping = false;
                 }
 
+                const id = colSpan ? undefined : isGroup ? `${groupColumnPrefix}${c.id}` : c.id;
+                const reorderable = !isGroup && !c.groupText;
+
                 if (!isGroup && allowGrouping) {
                     return (
-                        <Draggable key={i} containerId="groupable-grid-columns" index={i} item={c} itemType="column">
+                        <Draggable key={i} containerId={dragContainerId} id={c.id} index={i} item={c} itemType={columnItemType}>
                             {({ dragRef }: any) => (
-                                <Column sortBy={sortBy} rowSpan={rowSpan} colSpan={colSpan} dragRef={dragRef}>
+                                <Column id={id} reorderable={reorderable} sortBy={sortBy} rowSpan={rowSpan} colSpan={colSpan} dragRef={dragRef}>
                                     {displayText}
                                 </Column>
                             )}
@@ -494,12 +530,12 @@ export default function GroupableGrid({
                 }
 
                 return (
-                    <Column key={i} sortBy={sortBy} rowSpan={rowSpan} colSpan={colSpan}>
+                    <Column key={i} id={id} reorderable={reorderable} sortBy={sortBy} rowSpan={rowSpan} colSpan={colSpan}>
                         {displayText}
                     </Column>
                 );
             },
-        [],
+        [dragContainerId],
     );
 
     const getGroupColumnRenderer = useCallback(
@@ -531,17 +567,11 @@ export default function GroupableGrid({
                 setSortOverride({ baseData: data, sorted: sortGroupedData(data as GroupedRow[], groupBySchema, sortField, isDesc) });
             }
 
-            onChange?.({
-                groupBy: initialGroupBy as any,
-                groupFoldable: initialGroupFoldable,
-                displayColumns: initialDisplayColumns,
-                sortField,
-                isDesc,
-            });
+            onChange?.({ ...currentSettings, sortField, isDesc });
 
             return hasGroups;
         },
-        [groupBySchema, data, onChange, initialGroupBy, initialGroupFoldable, initialDisplayColumns],
+        [groupBySchema, data, onChange, currentSettings],
     );
 
     const onGroupChanged = useCallback(
@@ -560,29 +590,22 @@ export default function GroupableGrid({
                 groupByToSave = initialGroupBy;
             }
 
-            onChange?.({
-                groupBy: groupByToSave,
-                displayColumns: initialDisplayColumns,
-                groupFoldable: foldable,
-                sortField: initialSortField,
-                isDesc: initialIsDesc,
-            });
+            onChange?.({ ...currentSettings, groupBy: groupByToSave, groupFoldable: foldable });
         },
-        [onChange, initialGroupBy, initialDisplayColumns, initialSortField, initialIsDesc],
+        [onChange, initialGroupBy, currentSettings],
     );
 
     const columnSelectionChanged = useCallback(
         (newDisplayColumns: string[] | null) => {
             setShowColumns(null);
-            onChange?.({
-                groupBy: initialGroupBy as any,
-                displayColumns: newDisplayColumns,
-                groupFoldable: initialGroupFoldable,
-                sortField: initialSortField,
-                isDesc: initialIsDesc,
-            });
+            onChange?.({ ...currentSettings, displayColumns: newDisplayColumns });
         },
-        [onChange, initialGroupBy, initialGroupFoldable, initialSortField, initialIsDesc],
+        [onChange, currentSettings],
+    );
+
+    const columnLayoutChanged = useCallback(
+        (layout: TableColumnLayout) => onChange?.({ ...currentSettings, columnLayout: mergeColumnOrder(layout, allColumns) }),
+        [onChange, currentSettings, allColumns],
     );
 
     const colGroupingArr = getColGrouping(visibleColumns);
@@ -615,6 +638,11 @@ export default function GroupableGrid({
                 sortBy={initialSortField || null}
                 isDesc={initialIsDesc}
                 onSort={handleSort}
+                resizableColumns
+                reorderableColumns
+                columnLayout={columnLayout}
+                onColumnLayoutChange={columnLayoutChanged}
+                columnDragSource={columnDragSource}
             >
                 <THead>
                     <TRow>

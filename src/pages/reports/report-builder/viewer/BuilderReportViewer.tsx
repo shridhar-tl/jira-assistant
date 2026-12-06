@@ -7,6 +7,8 @@ import { resolveSubReportDefinition } from '../report-store';
 
 import { reviveParameterValues } from './parameter-values';
 
+export type ReportColumnWidths = Record<string, Record<string, number>>;
+
 interface BuilderReportViewerProps {
     definition: ReportDefinition;
     parameterValues?: Record<string, unknown>;
@@ -14,6 +16,8 @@ interface BuilderReportViewerProps {
     viewerRef?: Ref<ReportViewerHandle>;
     hideToolbar?: boolean;
     className?: string;
+    columnWidths?: ReportColumnWidths;
+    onColumnResize?: (componentId: string, columnId: string, width: number) => void;
 }
 
 const parameterPanel = { mode: 'docked' as const, position: 'left' as const };
@@ -25,6 +29,8 @@ export default function BuilderReportViewer({
     viewerRef,
     hideToolbar,
     className,
+    columnWidths,
+    onColumnResize,
 }: BuilderReportViewerProps) {
     const revived = useMemo(() => reviveParameterValues(definition, parameterValues), [definition, parameterValues]);
 
@@ -40,6 +46,9 @@ export default function BuilderReportViewer({
             viewerRef={viewerRef}
             hideToolbar={hideToolbar}
             className={className}
+            columnWidths={columnWidths}
+            onColumnResize={onColumnResize}
+            reorderableColumns={false}
         />
     );
 }

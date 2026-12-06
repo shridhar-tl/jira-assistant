@@ -6,11 +6,11 @@ import { getErrorMessage } from '@utils';
 
 import { GadgetActionType } from '@constants';
 
-import { Column, NoDataRow, ScrollableTable, TBody, THead } from '../components/shared/ScrollableTable';
+import { Column, NoDataRow, ScrollableTable, TBody, THead, TRow } from '../components/shared/ScrollableTable';
 import { Image } from '../controls';
 import { TicketDisplay, type TicketDisplayHandle } from '../display-controls';
 
-import { GadgetContainer, useBaseGadget, type BaseGadgetProps } from './BaseGadget';
+import { GadgetContainer, useBaseGadget, useGadgetColumnLayout, type BaseGadgetProps } from './BaseGadget';
 import { GadgetTitle } from './constants';
 
 interface TicketItem {
@@ -43,29 +43,29 @@ const TicketRow = memo(function TicketRow({ ticket: b, onAddWorklog, onBookmark 
     const showContext = useCallback((e: React.MouseEvent) => ticketRef.current?.showContext(e), []);
 
     return (
-        <tr onContextMenu={showContext} data-test-id={b.ticketNo}>
-            <TicketDisplay ref={ticketRef} value={b.ticketNo} url={b.ticketUrl} onAddWorklog={onAddWorklog} onBookmark={onBookmark} />
-            <td>
+        <TRow onContextMenu={showContext} data-test-id={b.ticketNo}>
+            <TicketDisplay key="ticketNo" ref={ticketRef} value={b.ticketNo} url={b.ticketUrl} onAddWorklog={onAddWorklog} onBookmark={onBookmark} />
+            <td key="issuetype">
                 <Image src={b.issuetypeIcon} />
                 {b.issuetype}
             </td>
-            <td>{b.summary}</td>
-            <td>{b.reporter}</td>
-            <td>
+            <td key="summary">{b.summary}</td>
+            <td key="reporter">{b.reporter}</td>
+            <td key="priority">
                 <Image src={b.priorityIcon} />
                 {b.priority}
             </td>
-            <td>
+            <td key="status">
                 <Image src={b.statusIcon} />
                 {b.status}
             </td>
-            <td>
+            <td key="resolution">
                 {b.resolutionIcon && <Image src={b.resolutionIcon} />}
                 {b.resolution}
             </td>
-            <td>{b.created}</td>
-            <td>{b.updated}</td>
-        </tr>
+            <td key="created">{b.created}</td>
+            <td key="updated">{b.updated}</td>
+        </TRow>
     );
 });
 
@@ -79,6 +79,7 @@ export default function MyOpenTickets(props: BaseGadgetProps) {
     });
 
     const { setIsLoading, performAction } = gadgetHook;
+    const columnLayout = useGadgetColumnLayout(props, gadgetHook);
 
     const addWorklogOn = useCallback(
         (ticketNo: string) => {
@@ -150,19 +151,19 @@ export default function MyOpenTickets(props: BaseGadgetProps) {
             refreshData={() => refreshData(true)}
             hint={hint}
         >
-            <ScrollableTable dataset={ticketList} exportSheetName="My open tickets">
+            <ScrollableTable dataset={ticketList} exportSheetName="My open tickets" resizableColumns reorderableColumns {...columnLayout}>
                 <THead>
-                    <tr>
-                        <Column sortBy="ticketNo">Ticket No</Column>
-                        <Column sortBy="issuetype">Type</Column>
-                        <Column sortBy="summary">Summary</Column>
-                        <Column sortBy="reporter">Reporter</Column>
-                        <Column sortBy="priority">Priority</Column>
-                        <Column sortBy="status">Status</Column>
-                        <Column sortBy="resolution">Resolution</Column>
-                        <Column sortBy="createdSortable">Created</Column>
-                        <Column sortBy="updatedSortable">Updated</Column>
-                    </tr>
+                    <TRow>
+                        <Column id="ticketNo" sortBy="ticketNo">Ticket No</Column>
+                        <Column id="issuetype" sortBy="issuetype">Type</Column>
+                        <Column id="summary" sortBy="summary">Summary</Column>
+                        <Column id="reporter" sortBy="reporter">Reporter</Column>
+                        <Column id="priority" sortBy="priority">Priority</Column>
+                        <Column id="status" sortBy="status">Status</Column>
+                        <Column id="resolution" sortBy="resolution">Resolution</Column>
+                        <Column id="created" sortBy="createdSortable">Created</Column>
+                        <Column id="updated" sortBy="updatedSortable">Updated</Column>
+                    </TRow>
                 </THead>
                 <TBody>
                     {(b: TicketItem) => <TicketRow key={b.ticketNo} ticket={b} onAddWorklog={addWorklogOn} onBookmark={bookmarkAdded} />}

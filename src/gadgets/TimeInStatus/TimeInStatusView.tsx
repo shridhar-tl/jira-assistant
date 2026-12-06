@@ -2,6 +2,8 @@ import { useCallback, useState } from 'react';
 
 import { Button, OverlayPanel, SelectButton } from '@components';
 
+import type { TableColumnLayout } from '@components/shared';
+
 import { GadgetAlert } from '../shared';
 
 import BottleneckTable, { type OpenStatusIssues } from './BottleneckTable';
@@ -47,6 +49,10 @@ export default function TimeInStatusView({
     const view: ViewType = bottleneckOnly ? 'bottleneck' : settings.view;
 
     const openIssues = useCallback<OpenStatusIssues>((target, stats, groupName) => setActiveStatus({ target, stats, groupName }), []);
+    const changeBottleneckLayout = useCallback(
+        (bottleneckColumnLayout: TableColumnLayout) => onSettingsChange({ bottleneckColumnLayout }),
+        [onSettingsChange],
+    );
     const closeIssues = useCallback(() => setActiveStatus(null), []);
 
     const renderBody = () => {
@@ -103,7 +109,12 @@ export default function TimeInStatusView({
                 <SummaryCards summary={model.overall} dayLength={model.dayLength} statusColors={model.statusColors} />
 
                 {view === 'bottleneck' ? (
-                    <BottleneckTable model={model} onOpenIssues={openIssues} />
+                    <BottleneckTable
+                        model={model}
+                        onOpenIssues={openIssues}
+                        columnLayout={settings.bottleneckColumnLayout}
+                        onColumnLayoutChange={changeBottleneckLayout}
+                    />
                 ) : (
                     <>
                         <IssueTimelineTable model={model} settings={settings} onSettingsChange={onSettingsChange} onAddWorklog={onAddWorklog} />

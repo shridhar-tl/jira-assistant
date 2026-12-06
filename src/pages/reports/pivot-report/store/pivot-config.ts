@@ -186,6 +186,7 @@ export function normalizeReportDefinition({ parameters: _, ...report }: PivotRep
         sprintBoards,
         sprintSelection: cleanSprintSelection(sprintSelection, sprintBoards),
         sprintsParameter: normalizeSprintsParameter(report.sprintsParameter),
+        columnWidths: report.columnWidths && typeof report.columnWidths === 'object' ? report.columnWidths : undefined,
         fields: Array.isArray(report.fields) ? report.fields.map(normalizeField) : [],
     };
 }

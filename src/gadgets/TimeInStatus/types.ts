@@ -1,5 +1,6 @@
 import type { StatusTransition, UserGroup } from '@/types';
 
+import type { TableColumnLayout } from '@components/shared';
 import type { AgileBoard, SprintSelectionMap } from '@components/shared/sprint-selector';
 
 export type TimeInStatusScopeMode = 'jql' | 'groups';
@@ -36,6 +37,8 @@ export interface TimeInStatusSettings {
     displayColumns: string[];
     sortField: string | null;
     isDesc: boolean;
+    issueColumnLayout: TableColumnLayout;
+    bottleneckColumnLayout: TableColumnLayout;
 }
 
 export interface WorkingTimeSettings {
