@@ -1,0 +1,1 @@
+import{t as e}from"./gadgets-mjUvOwJT.js";import{t}from"./vendor-react-DMCNfJtI.js";var n=t();function r(){return(0,n.jsx)(e,{isGadget:!1})}export{r as default};

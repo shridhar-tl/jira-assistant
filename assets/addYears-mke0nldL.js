@@ -1,0 +1,1 @@
+import{Zt as e}from"./components-DAgxbuVT.js";function t(t,n,r){return e(t,n*12,r)}export{t};
