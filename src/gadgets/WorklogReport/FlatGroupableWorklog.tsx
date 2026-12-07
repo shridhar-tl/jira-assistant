@@ -4,7 +4,7 @@ import GroupableGrid from '../../components/GroupableGrid';
 import { Link } from '../../controls';
 
 import { flatGridSettingsChanged, getColumnSettings } from './actions';
-import { connect } from './datastore';
+import { useWorklogDispatch, useWorklogGetState, useWorklogStore } from './datastore';
 
 const estimateFields = ['originalestimate', 'totalLogged', 'remainingestimate', 'estVariance'];
 
@@ -35,24 +35,15 @@ interface FlatGroupableWorklogProps {
     onSettingsChanged?: () => void;
 }
 
-interface ConnectedProps extends FlatGroupableWorklogProps {
-    flatWorklogs: any[];
-    hideEstimate: boolean;
-    flatTableSettings: any;
-    getColumnSettings: (formatTicket: any) => any[];
-    flatGridSettingsChanged: (settings: any) => void;
-}
+export default function FlatGroupableWorklog({ exportSheetName, boardId, onSettingsChanged }: FlatGroupableWorklogProps) {
+    const state = useWorklogStore();
+    const dispatch = useWorklogDispatch();
+    const getState = useWorklogGetState();
+    const flatWorklogs = boardId ? state[`flatWorklogs_${boardId}`] : state.flatWorklogs;
+    const hideEstimate = state.fields?.hideEstimate;
+    const { flatTableSettings } = state;
 
-function FlatGroupableWorklog({
-    exportSheetName,
-    flatWorklogs,
-    hideEstimate,
-    flatTableSettings,
-    getColumnSettings,
-    flatGridSettingsChanged,
-    onSettingsChanged,
-}: ConnectedProps) {
-    const [columns] = useState(() => getColumnSettings(formatTicket));
+    const [columns] = useState(() => getColumnSettings(dispatch, getState)(formatTicket));
     const columnIds = useMemo<string[]>(() => columns.map((c: any) => c.id || c.field), [columns]);
     const { groupBy, groupFoldable, sortField, isDesc, displayColumns: savedColumns, columnLayout } = flatTableSettings || {};
 
@@ -68,9 +59,9 @@ function FlatGroupableWorklog({
                 const savedEstimates = getHiddenColumns(savedColumns, columnIds).filter((id) => estimateFields.includes(id));
                 hidden = [...hidden.filter((id) => !estimateFields.includes(id)), ...savedEstimates];
             }
-            flatGridSettingsChanged({ ...settings, displayColumns: toDisplayColumns(hidden) });
+            flatGridSettingsChanged(dispatch)({ ...settings, displayColumns: toDisplayColumns(hidden) });
         },
-        [columnIds, hideEstimate, savedColumns, flatGridSettingsChanged],
+        [columnIds, hideEstimate, savedColumns, dispatch],
     );
     const ref = useRef(false);
 
@@ -104,13 +95,3 @@ function FlatGroupableWorklog({
     );
 }
 
-export default connect(
-    FlatGroupableWorklog,
-    (state: any, { boardId }: FlatGroupableWorklogProps) => {
-        const flatWorklogs = boardId ? state[`flatWorklogs_${boardId}`] : state.flatWorklogs;
-        const hideEstimate = state.fields?.hideEstimate;
-        const { flatTableSettings } = state;
-        return { flatWorklogs, hideEstimate, flatTableSettings };
-    },
-    { getColumnSettings, flatGridSettingsChanged },
-);

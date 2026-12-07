@@ -292,6 +292,7 @@ export function generateUserDayWiseData(data: any, groups: any[], pageSettings: 
                             totalHours: item.totalHours,
                             totalCost: calcCostPerSecs(item.totalHours, usr.costPerHour),
                             comment: item.comment,
+                            isPending: item.isPending,
                         });
                         totalHours += item.totalHours;
                     });
@@ -429,6 +430,8 @@ function getLogUserObj(issue: any, fields: any, worklog: any, append: any, { epi
         logCreated: moment(worklog.created).toDate(),
         logUpdated: moment(worklog.updated || worklog.created).toDate(),
         comment: worklog.comment,
+        worklogId: worklog.id,
+        isPending: !!worklog.isPending,
         projectName: fields.project.name,
         statusName: fields.status?.name,
         projectKey: fields.project.key,

@@ -2,6 +2,18 @@ import moment from 'moment';
 
 import { inject } from '../../services/injector';
 
+import type { WorklogReportState } from './datastore';
+import {
+    createPendingMerger,
+    getPendingIssueKeys,
+    loadPendingWorklogs,
+    pickGenerationSettings,
+    type EpicDetails,
+    type GenerationSettings,
+    type RangeReportSource,
+    type ReportIssue,
+    type ReportPeriod,
+} from './report-source';
 import {
     filterDaysWithoutWorklog,
     generateUserDayWiseData,
@@ -11,63 +23,54 @@ import {
 } from './userdaywise/utils_group';
 import { generateFlatWorklogData, generateIssueDayWiseData, getFieldsToFetch, getProjectKeys, getUniqueUsersFromGroup } from './utils';
 
-export function generateRangeReport(setState: any, getState: any) {
-    return async function () {
-        const newState: any = { loadingData: false };
-        try {
-            setState({ loadingData: true, errorTitle: '', errorMessage: '' });
+export async function loadRangeSource(state: WorklogReportState): Promise<RangeReportSource | undefined> {
+    const {
+        dateRange: { fromDate, toDate },
+    } = state;
+    if (!fromDate || !toDate) {
+        return;
+    }
 
-            const {
-                dateRange: { fromDate, toDate },
-            } = getState();
-            if (!fromDate || !toDate) {
-                return null;
-            }
+    const { $session } = inject('SessionService');
+    const epicNameField = $session.CurrentUser.epicNameField?.id;
+    const settings = pickGenerationSettings(state);
+    const period: ReportPeriod = { fromDate: moment(fromDate).startOf('day').toDate(), toDate: moment(toDate).endOf('day').toDate() };
 
-            const result = await generateWorklogReportForDateRange(
-                moment(fromDate).startOf('day'),
-                moment(toDate).endOf('day'),
-                getState(),
-            );
+    const [issues, pendingWorklogs] = await Promise.all([
+        getIssuesWithWorklogFor(period, settings, epicNameField),
+        settings.includePendingWorklogs ? loadPendingWorklogs(period) : [],
+    ]);
 
-            if (!result) {
-                const { $message } = inject('MessageService');
-                $message.warning('No worklog information returned matching your filters', 'No data available');
-                return;
-            }
+    const pendingKeys = getPendingIssueKeys(pendingWorklogs, period, issues);
+    if (pendingKeys.length) {
+        issues.push(...(await getIssuesInScope(pendingKeys, period, settings, epicNameField)));
+    }
 
-            const { groupReport, flatWorklogs, issueDayWise } = result;
-            newState.groupReport = groupReport;
-            newState.flatWorklogs = flatWorklogs;
-            newState.issueDayWise = issueDayWise;
+    if (!issues.length) {
+        return;
+    }
 
-            newState.reportLoaded = true;
-        } catch (err: any) {
-            console.error('Error pulling range report:', err);
-            const { $message } = inject('MessageService');
+    const epicDetails = await getEpicDetails(issues, epicNameField);
 
-            const errorMessage = err.message || err.error?.errorMessages?.[0] || 'Unknown error. Check the console for more details';
-            const errorTitle = err.message ? 'Worklog report' : 'Unknown error';
-            setState({ errorTitle, errorMessage });
-            $message.error(errorMessage, errorTitle);
-        } finally {
-            setState(newState);
-        }
-    };
+    return { type: 'range', settings, period, issues, epicDetails, pendingWorklogs };
 }
 
-async function generateWorklogReportForDateRange(fromDate: moment.Moment, toDate: moment.Moment, state: any) {
+export interface RangeReportData {
+    groupReport: any;
+    flatWorklogs: any[];
+    issueDayWise: any;
+}
+
+export function deriveRangeReport(source: RangeReportSource): RangeReportData {
     const {
         $session: {
             CurrentUser: { epicNameField },
         },
     } = inject('SessionService');
-    const issues = await getIssuesWithWorklogFor(fromDate, toDate, state, epicNameField?.id);
-    if (!issues.length) {
-        return;
-    }
-
-    const epicDetails = await getEpicDetails(issues, epicNameField?.id);
+    const { settings: state, epicDetails } = source;
+    const issues = createPendingMerger(source)(source.issues);
+    const fromDate = moment(source.period.fromDate);
+    const toDate = moment(source.period.toDate);
 
     const input = prepareInputForGeneration(issues, fromDate, toDate, state, epicDetails);
     const issueDayWise = getIssueDayWiseData(input, state);
@@ -93,14 +96,7 @@ async function generateWorklogReportForDateRange(fromDate: moment.Moment, toDate
             .sort((a: any, b: any) => a.grpName.localeCompare(b.grpName))
             .reduce(
                 (obj: any, { grpName, issues: grpIssues }: any) => {
-                    const groupedInput = prepareInputForGeneration(
-                        grpIssues,
-                        fromDate,
-                        toDate,
-                        state,
-                        epicDetails,
-                        obj.dates,
-                    );
+                    const groupedInput = prepareInputForGeneration(grpIssues, fromDate, toDate, state, epicDetails, obj.dates);
                     if (userListMode === '2') {
                         groupedInput.userwiseLogArr = withSavedUserSettings(groupedInput.userwiseLogArr, savedGroups);
                     }
@@ -138,7 +134,7 @@ async function generateWorklogReportForDateRange(fromDate: moment.Moment, toDate
 
         return { flatWorklogs, groupReport, issueDayWise };
     } else {
-        const result: any = formGroupedWorklogs(input, state, useGroups && savedGroups);
+        const result: any = formGroupedWorklogs(input, state, useGroups ? savedGroups : undefined);
         result.issueDayWise = issueDayWise;
 
         return result;
@@ -204,11 +200,11 @@ function formGroupedWorklogs(input: any, _state: any, userGroups?: any[], grpNam
 }
 
 function prepareInputForGeneration(
-    issues: any[],
+    issues: ReportIssue[],
     fromDate: moment.Moment,
     toDate: moment.Moment,
-    state: any,
-    epicDetails: any,
+    state: GenerationSettings,
+    epicDetails: EpicDetails,
     dates?: any,
 ) {
     const { userwiseLog, userwiseLogArr } = getUserWiseWorklog(issues, fromDate, toDate, state, epicDetails);
@@ -224,7 +220,7 @@ function prepareInputForGeneration(
     return { userwiseLog, userwiseLogArr, settings };
 }
 
-function getIssueDayWiseData(input: any, state: any) {
+function getIssueDayWiseData(input: any, state: GenerationSettings) {
     const { userwiseLog, userwiseLogArr, settings } = input;
 
     const userGroups = [createGroupObjectWithUsers(userwiseLogArr)];
@@ -273,7 +269,11 @@ function createGroupObjectWithUsers(users: any[], name?: string) {
     return { isDummy: true, name: name || noGroupName, users, ...result };
 }
 
-async function getIssuesWithWorklogFor(fromDate: moment.Moment, toDate: moment.Moment, state: any, epicNameField?: string) {
+function getWorklogRangeOptions({ fromDate, toDate }: ReportPeriod) {
+    return { worklogStartDate: fromDate, worklogEndDate: toDate };
+}
+
+async function getIssuesWithWorklogFor(period: ReportPeriod, state: GenerationSettings, epicNameField?: string): Promise<ReportIssue[]> {
     const svc = inject('JiraService');
 
     const { fieldsToFetch, additionalJQL } = getFieldsToFetch(state, epicNameField, {
@@ -288,6 +288,8 @@ async function getIssuesWithWorklogFor(fromDate: moment.Moment, toDate: moment.M
         throw Error('Either userlist or project is required for generating worklog report');
     }
 
+    const fromDate = moment(period.fromDate);
+    const toDate = moment(period.toDate);
     const authorJQL = userList ? `worklogAuthor in ("${userList.join('","')}")` : '';
     const projectJQL = projectKeys ? `project in ("${projectKeys.join('","')}")` : '';
     const settJQL = authorJQL || projectJQL ? `(${authorJQL}${authorJQL && projectJQL ? ' OR ' : ''}${projectJQL}) AND ` : '';
@@ -295,8 +297,35 @@ async function getIssuesWithWorklogFor(fromDate: moment.Moment, toDate: moment.M
     const dateJQL = `(worklogDate >= '${fromDate.clone().add(-1, 'days').format('YYYY-MM-DD')}' and worklogDate <= '${toDate.clone().add(1, 'days').format('YYYY-MM-DD')}') `;
     const jql = `${settJQL}${dateJQL}${additionalJQL}`;
 
-    return await svc.$jira.searchTickets(jql, fieldsToFetch, undefined, {
-        worklogStartDate: fromDate.toDate(),
-        worklogEndDate: toDate.toDate(),
+    return await svc.$jira.searchTickets(jql, fieldsToFetch, undefined, getWorklogRangeOptions(period));
+}
+
+function getScopeJql(keys: string[], state: GenerationSettings, additionalJQL = ''): string {
+    const projectKeys = state.userListMode === '3' ? getProjectKeys(state) : undefined;
+    const projectJQL = projectKeys ? ` AND project in ("${projectKeys.join('","')}")` : '';
+    return `issuekey in ("${keys.join('","')}")${projectJQL}${additionalJQL}`;
+}
+
+function getScopeOptions(state: GenerationSettings, epicNameField?: string) {
+    return getFieldsToFetch(state, epicNameField, {
+        projects: getProjectKeys(state, true),
+        users: getUniqueUsersFromGroup(state, true),
     });
+}
+
+async function getIssuesInScope(keys: string[], period: ReportPeriod, state: GenerationSettings, epicNameField?: string): Promise<ReportIssue[]> {
+    const { $jira } = inject('JiraService');
+    const { fieldsToFetch, additionalJQL } = getScopeOptions(state, epicNameField);
+    return $jira.searchTickets(getScopeJql(keys, state, additionalJQL), fieldsToFetch, undefined, getWorklogRangeOptions(period));
+}
+
+export async function isIssueInRangeScope(key: string, state: GenerationSettings): Promise<boolean> {
+    const { additionalJQL } = getScopeOptions(state);
+    if (!additionalJQL && state.userListMode !== '3') {
+        return true;
+    }
+
+    const { $jira } = inject('JiraService');
+    const issues = await $jira.searchTickets(getScopeJql([key], state, additionalJQL), ['summary'], undefined, { ignoreWarnings: true });
+    return issues.length > 0;
 }

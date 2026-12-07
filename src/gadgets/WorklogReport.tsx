@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 
 import { GadgetActionType } from '@/constants';
+import type { WorklogCalendarEntry } from '@/types';
 
 import { Button } from '@components';
 
@@ -11,7 +12,7 @@ import { getErrorMessage } from '../utils';
 
 import { GadgetContainer, useBaseGadget, type BaseGadgetProps } from './BaseGadget';
 import { GadgetTitle } from './constants';
-import { fetchData, groupsChanged } from './WorklogReport/actions';
+import { fetchData, groupsChanged, worklogAdded } from './WorklogReport/actions';
 import {
     getInitialSettings,
     getSettingsObj,
@@ -19,15 +20,20 @@ import {
     useWorklogDispatch,
     useWorklogGetState,
     useWorklogStore,
-    withProvider,
 } from './WorklogReport/datastore';
 import Report from './WorklogReport/Report';
 import CustomActions from './WorklogReport/settings/CustomActions';
 import SettingsDialog from './WorklogReport/settings/SettingsDialog';
 import type { ReportSettingsChanged } from './WorklogReport/useReportColumnLayout';
+import withWorklogStore from './WorklogReport/withWorklogStore';
 import WorklogReportInfo from './WorklogReport/WorklogReportInfo';
 
 const reportErrorMessage = 'Unable to generate the report. Look at console log for more details';
+const worklogUpdateErrorMessage = 'The worklog is saved, but the report could not be updated with it. Refresh the report to see it.';
+
+interface WorklogDoneResult {
+    added?: WorklogCalendarEntry;
+}
 
 function WorklogReportInner(props: BaseGadgetProps) {
     const gadgetHook = useBaseGadget(props, {
@@ -114,9 +120,30 @@ function WorklogReportInner(props: BaseGadgetProps) {
         [dispatch, props.isGadget, saveSettings],
     );
 
-    const handleWorklogDone = useCallback(() => {
-        dispatch({ showWorklogPopup: false, worklogItem: null });
-    }, [dispatch]);
+    const { setIsLoading, performAction } = gadgetHook;
+
+    const handleWorklogDone = useCallback(
+        async (result?: WorklogDoneResult) => {
+            dispatch({ showWorklogPopup: false, worklogItem: null });
+            const worklog = result?.added?.sourceObject;
+            if (!worklog) {
+                return;
+            }
+
+            performAction(GadgetActionType.WorklogModified);
+            setIsLoading(true);
+            try {
+                await worklogAdded(dispatch, getState)(worklog);
+            } catch (err: unknown) {
+                console.error('Error updating worklog report with added worklog:', err);
+                const { $message } = inject('MessageService');
+                $message.error(getErrorMessage(err, worklogUpdateErrorMessage), 'Worklog report');
+            } finally {
+                setIsLoading(false);
+            }
+        },
+        [dispatch, getState, performAction, setIsLoading],
+    );
 
     const handleWorklogHide = useCallback(() => {
         dispatch({ showWorklogPopup: false, worklogItem: null });
@@ -155,21 +182,15 @@ function WorklogReportInner(props: BaseGadgetProps) {
     );
 }
 
-export const WorklogReport = withProvider(
-    WorklogReportInner,
-    undefined,
-    undefined,
-    undefined,
-    ({ isGadget, settings }: BaseGadgetProps) => {
-        let storedSettings: any;
+export const WorklogReport = withWorklogStore(WorklogReportInner, ({ isGadget, settings }: BaseGadgetProps) => {
+    let storedSettings: any;
 
-        if (isGadget) {
-            storedSettings = settings?.reportSettings;
-        } else {
-            const { $session } = inject('SessionService');
-            storedSettings = $session.pageSettings?.reports_WorklogReport;
-        }
+    if (isGadget) {
+        storedSettings = settings?.reportSettings;
+    } else {
+        const { $session } = inject('SessionService');
+        storedSettings = $session.pageSettings?.reports_WorklogReport;
+    }
 
-        return getInitialSettings(storedSettings || {}) as any;
-    },
-);
+    return getInitialSettings(storedSettings || {});
+});

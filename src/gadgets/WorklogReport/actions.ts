@@ -1,11 +1,17 @@
 import { isToday } from 'date-fns';
 
+import type { Worklog } from '@types';
+
 import { getComponentFor } from '../../display-controls';
 import { inject } from '../../services/injector';
 
-import { getSettingsObj, getSprintsList } from './datastore';
-import { generateRangeReport } from './range-report';
-import { generateSprintReport } from './sprint-report';
+import { getSettingsObj, getSprintsList, type WorklogDispatch, type WorklogGetState, type WorklogReportState } from './datastore';
+import { loadRangeSource } from './range-report';
+import { loadSprintSource } from './sprint-report';
+import { applyWorklogChanges, loadWorklogChanges } from './worklog-added';
+
+const pendingNotIncludedMessage =
+    'The worklog is saved but not yet uploaded to Jira. Turn on "Include worklogs not yet uploaded to Jira" in the report settings to see such worklogs in the report.';
 
 export function setStateValue(setState: any) {
     return function (value: any) {
@@ -61,26 +67,55 @@ export function addWorklog(setState: any) {
     };
 }
 
-export function worklogAdded(setState: any) {
-    return function () {
-        setState({ showWorklogPopup: false, worklogItem: null });
-    };
-}
-
-export function hideWorklog(setState: any) {
-    return function () {
-        setState({ showWorklogPopup: false, worklogItem: null });
-    };
-}
-
-export function fetchData(setState: any, getState: any) {
+export function fetchData(setState: WorklogDispatch, getState: WorklogGetState) {
     return async function () {
-        const { timeframeType } = getState();
-        if (timeframeType === '1') {
-            await generateSprintReport(setState, getState)();
-        } else {
-            await generateRangeReport(setState, getState)();
+        const state: WorklogReportState = getState();
+        const isSprint = state.timeframeType === '1';
+        const newState: Partial<WorklogReportState> = { loadingData: false };
+
+        try {
+            setState(isSprint ? { loadingData: true, reportLoaded: false, errorTitle: '', errorMessage: '' } : { loadingData: true, errorTitle: '', errorMessage: '' });
+
+            const reportSource = isSprint ? await loadSprintSource(state) : await loadRangeSource(state);
+
+            if (reportSource) {
+                newState.reportSource = reportSource;
+                newState.reportLoaded = true;
+            } else if (!isSprint && state.dateRange?.fromDate && state.dateRange?.toDate) {
+                const { $message } = inject('MessageService');
+                $message.warning('No worklog information returned matching your filters', 'No data available');
+            }
+        } catch (err: unknown) {
+            console.error('Error pulling worklog report:', err);
+            const { $message } = inject('MessageService');
+
+            const { message, error } = (err || {}) as { message?: string; error?: { errorMessages?: string[] } };
+            const errorMessage = message || error?.errorMessages?.[0] || 'Unknown error. Check the console for more details';
+            const errorTitle = message ? 'Worklog report' : 'Unknown error';
+            newState.errorTitle = errorTitle;
+            newState.errorMessage = errorMessage;
+            $message.error(errorMessage, errorTitle);
+        } finally {
+            setState(newState);
         }
+    };
+}
+
+export function worklogAdded(setState: WorklogDispatch, getState: WorklogGetState) {
+    return async function (worklog: Worklog) {
+        const source: WorklogReportState['reportSource'] = getState('reportSource');
+        if (!source) {
+            return;
+        }
+
+        if (!worklog.isUploaded && !worklog.worklogId && !source.settings.includePendingWorklogs) {
+            const { $message } = inject('MessageService');
+            $message.info(pendingNotIncludedMessage, 'Worklog not uploaded');
+            return;
+        }
+
+        const changes = await loadWorklogChanges(source, worklog);
+        setState((cur: WorklogReportState) => (cur.reportSource ? { reportSource: applyWorklogChanges(cur.reportSource, changes) } : {}));
     };
 }
 

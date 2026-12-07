@@ -1,5 +1,7 @@
 import { memo, useState } from 'react';
 
+import { Checkbox } from '@components';
+
 import RapidViewList from '../../../components/shared/RapidViewList';
 
 import { SettingsRadioGroup, ShowMoreLink } from './Common';
@@ -13,7 +15,7 @@ interface DataSourceSettingsProps {
 }
 
 function DataSourceSettings({ setValue, setBoards, state }: DataSourceSettingsProps) {
-    const { userListMode, timeframeType, sprintBoards, projects } = state;
+    const { userListMode, timeframeType, sprintBoards, projects, includePendingWorklogs } = state;
 
     const disableProjects = timeframeType === '1' || !projects?.length;
 
@@ -62,6 +64,16 @@ function DataSourceSettings({ setValue, setBoards, state }: DataSourceSettingsPr
             {timeframeType === '1' && <SprintListSection sprintBoards={sprintBoards} setBoards={setBoards} />}
             {timeframeType === '1' && <SprintAdditionalOptions state={state} setValue={setValue} />}
             {timeframeType === '2' && <ReportGrouping state={state} setValue={setValue} userListMode={userListMode} />}
+
+            <div className="flex items-center gap-2 border-t border-gray-200 dark:border-gray-700 pt-4">
+                <Checkbox
+                    checked={!!includePendingWorklogs}
+                    onChange={(e) => setValue('includePendingWorklogs', e.value)}
+                    label="Include my worklogs not yet uploaded to Jira"
+                    data-testid="include-pending-worklogs"
+                />
+                <i className="fa fa-exclamation-triangle text-amber-500 text-xs" title="Change will take effect only after report is refreshed" />
+            </div>
         </div>
     );
 }

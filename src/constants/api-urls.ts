@@ -17,6 +17,7 @@ export const ApiUrls = {
     // Issue CRUD APIs
     createIssue: '~/rest/api/2/issue/',
     individualIssue: '~/rest/api/2/issue/{0}',
+    individualIssueV3: '~/rest/api/3/issue/{0}',
     cloneIssue: '~/rest/internal/2/issue/{0}/clone',
     issueTransitions: '~/rest/api/2/issue/{0}/transitions',
     issueComment: '~/rest/api/2/issue/{0}/comment',

@@ -65,7 +65,7 @@ export default tseslint.config(
                 },
             ],
             ...reactHooks.configs.recommended.rules,
-            'react-refresh/only-export-components': ['warn', { allowConstantExport: true, extraHOCs: ['withInitParams', 'withAuthInfo', 'withSimpleAuth', 'withProvider', 'connect'] }],
+            'react-refresh/only-export-components': ['warn', { allowConstantExport: true, extraHOCs: ['withInitParams', 'withAuthInfo', 'withSimpleAuth', 'withWorklogStore'] }],
             quotes: ['error', 'single'],
             'react/jsx-key': 'error',
             'react/no-danger': 'error',
