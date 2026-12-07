@@ -11,14 +11,14 @@ import { getErrorMessage } from '@utils';
 import { GadgetActionType } from '@constants';
 
 
-import { Column, NoDataRow, ScrollableTable, TBody, THead } from '../components/shared/ScrollableTable';
+import { Column, NoDataRow, ScrollableTable, TBody, THead, TRow } from '../components/shared/ScrollableTable';
 import { Image } from '../controls';
 import Link from '../controls/Link';
 import AddBookmark from '../dialogs/AddBookmark';
 import { Dialog } from '../dialogs/CommonDialog';
 import { getRowStatus } from '../services/utils-service';
 
-import { GadgetContainer, dashboardEventEmitter, useBaseGadget, type BaseGadgetProps } from './BaseGadget';
+import { GadgetContainer, dashboardEventEmitter, useBaseGadget, useGadgetColumnLayout, type BaseGadgetProps } from './BaseGadget';
 import { GadgetTitle } from './constants';
 
 interface BookmarkItem {
@@ -63,6 +63,7 @@ export default function MyBookmarks(props: BaseGadgetProps) {
     });
 
     const { setIsLoading, performAction } = gadgetHook;
+    const columnLayout = useGadgetColumnLayout(props, gadgetHook);
 
     const refreshData = useCallback(() => {
         setIsLoading(true);
@@ -230,27 +231,27 @@ export default function MyBookmarks(props: BaseGadgetProps) {
 
     return (
         <GadgetContainer {...props} gadgetHook={gadgetHook} refreshData={refreshData} customActions={customActions}>
-            <ScrollableTable dataset={bookmarksList} exportSheetName="My bookmarks">
+            <ScrollableTable dataset={bookmarksList} exportSheetName="My bookmarks" resizableColumns reorderableColumns {...columnLayout}>
                 <THead>
-                    <tr>
+                    <TRow>
                         <Column className="w-10 min-w-10" noExport>
                             <Checkbox checked={selAllChk} onChange={selectAll} />
                         </Column>
-                        <Column sortBy="ticketNo">Ticket No</Column>
-                        <Column sortBy="issuetype">Type</Column>
-                        <Column sortBy="summary">Summary</Column>
-                        <Column sortBy="assigneeName">Assignee</Column>
-                        <Column sortBy="reporterName">Reporter</Column>
-                        <Column sortBy="priority">Priority</Column>
-                        <Column sortBy="status">Status</Column>
-                        <Column sortBy="resolution">Resolution</Column>
-                        <Column sortBy="createdSortable">Created</Column>
-                        <Column sortBy="updatedSortable">Updated</Column>
-                    </tr>
+                        <Column id="ticketNo" sortBy="ticketNo">Ticket No</Column>
+                        <Column id="issuetype" sortBy="issuetype">Type</Column>
+                        <Column id="summary" sortBy="summary">Summary</Column>
+                        <Column id="assignee" sortBy="assigneeName">Assignee</Column>
+                        <Column id="reporter" sortBy="reporterName">Reporter</Column>
+                        <Column id="priority" sortBy="priority">Priority</Column>
+                        <Column id="status" sortBy="status">Status</Column>
+                        <Column id="resolution" sortBy="resolution">Resolution</Column>
+                        <Column id="created" sortBy="createdSortable">Created</Column>
+                        <Column id="updated" sortBy="updatedSortable">Updated</Column>
+                    </TRow>
                 </THead>
                 <TBody>
                     {(b: BookmarkItem) => (
-                        <tr key={b.ticketNo} data-test-id={b.ticketNo} onContextMenu={(e) => showContext(e, b)} className={b.rowClass}>
+                        <TRow key={b.ticketNo} data-test-id={b.ticketNo} onContextMenu={(e) => showContext(e, b)} className={b.rowClass}>
                             <td>
                                 {b.selected ? (
                                     <Checkbox checked onChange={() => selectTicket(b)} />
@@ -258,34 +259,34 @@ export default function MyBookmarks(props: BaseGadgetProps) {
                                     <i className="fa fa-ellipsis-v cursor-pointer" onClick={(e) => showContext(e, b)} />
                                 )}
                             </td>
-                            <td>
+                            <td key="ticketNo">
                                 <ProjectColorDot ticketNo={b.ticketNo} className="mr-1.5" />
                                 <Link href={b.ticketUrl} className="link strike">
                                     {b.ticketNo}
                                 </Link>
                             </td>
-                            <td>
+                            <td key="issuetype">
                                 {b.issuetypeIcon && <Image src={b.issuetypeIcon} />}
                                 {b.issuetype}
                             </td>
-                            <td>{b.summary}</td>
-                            <td>{b.assigneeName}</td>
-                            <td>{b.reporterName}</td>
-                            <td>
+                            <td key="summary">{b.summary}</td>
+                            <td key="assignee">{b.assigneeName}</td>
+                            <td key="reporter">{b.reporterName}</td>
+                            <td key="priority">
                                 {b.priorityIcon && <Image src={b.priorityIcon} />}
                                 {b.priority}
                             </td>
-                            <td>
+                            <td key="status">
                                 {b.statusIcon && <Image src={b.statusIcon} />}
                                 {b.status}
                             </td>
-                            <td>
+                            <td key="resolution">
                                 {b.resolutionIcon && <Image src={b.resolutionIcon} />}
                                 {b.resolution}
                             </td>
-                            <td>{b.created}</td>
-                            <td>{b.updated}</td>
-                        </tr>
+                            <td key="created">{b.created}</td>
+                            <td key="updated">{b.updated}</td>
+                        </TRow>
                     )}
                 </TBody>
                 <NoDataRow span={11}>You have not yet bookmarked any tickets. Bookmark your frequently used tickets</NoDataRow>

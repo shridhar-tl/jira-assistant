@@ -13,7 +13,7 @@ import type { Issue } from '@types';
 
 import { EventCategory } from '@constants';
 
-import { ExportFormat } from '../../../common/Exporter';
+import { ExportFormat } from '../../../common/export-format';
 import GroupEditor from '../../../dialogs/GroupEditor';
 import { GadgetContainer, useBaseGadget, type BaseGadgetProps } from '../../../gadgets/BaseGadget';
 

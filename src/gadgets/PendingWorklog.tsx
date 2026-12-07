@@ -15,12 +15,12 @@ import { useWorklogMerge } from '@hooks';
 import { GadgetActionType } from '@constants';
 
 
-import { Column, NoDataRow, ScrollableTable, TBody, THead } from '../components/shared/ScrollableTable';
+import { Column, NoDataRow, ScrollableTable, TBody, THead, TRow } from '../components/shared/ScrollableTable';
 import Link from '../controls/Link';
 import { Dialog } from '../dialogs/CommonDialog';
 import { formatTs, getRowStatus } from '../services/utils-service';
 
-import { GadgetContainer, dashboardEventEmitter, useBaseGadget, type BaseGadgetProps } from './BaseGadget';
+import { GadgetContainer, dashboardEventEmitter, useBaseGadget, useGadgetColumnLayout, type BaseGadgetProps } from './BaseGadget';
 import { GadgetTitle } from './constants';
 import { GadgetAlert } from './shared';
 
@@ -66,6 +66,7 @@ export default function PendingWorklog(props: BaseGadgetProps) {
     const { setIsLoading, performAction, addWorklog } = gadgetHook;
     const { $worklog, $userutils, $message } = inject('WorklogService', 'UserUtilsService', 'MessageService');
     const { resolveUploadOptions, mergeConfirmation } = useWorklogMerge();
+    const columnLayout = useGadgetColumnLayout(props, gadgetHook);
 
     const refreshData = useCallback(async () => {
         setIsLoading(true);
@@ -240,23 +241,23 @@ export default function PendingWorklog(props: BaseGadgetProps) {
                     {loadError}
                 </GadgetAlert>
             )}
-            <ScrollableTable dataset={worklogs} exportSheetName="Pending worklogs">
+            <ScrollableTable dataset={worklogs} exportSheetName="Pending worklogs" resizableColumns reorderableColumns {...columnLayout}>
                 <THead>
-                    <tr>
+                    <TRow>
                         <Column className="w-10 min-w-10" noExport>
                             <Checkbox checked={selAllChk} onChange={selectAll} />
                         </Column>
-                        <Column sortBy="ticketNo">Ticket No</Column>
-                        <Column sortBy="summary">Summary</Column>
-                        <Column sortBy="assignee">Assignee</Column>
-                        <Column sortBy="dateStarted">Log Time</Column>
-                        <Column sortBy="timeSpent">Time Spent</Column>
-                        <Column>Description</Column>
-                    </tr>
+                        <Column id="ticketNo" sortBy="ticketNo">Ticket No</Column>
+                        <Column id="summary" sortBy="summary">Summary</Column>
+                        <Column id="assignee" sortBy="assignee">Assignee</Column>
+                        <Column id="dateStarted" sortBy="dateStarted">Log Time</Column>
+                        <Column id="timeSpent" sortBy="timeSpent">Time Spent</Column>
+                        <Column id="description">Description</Column>
+                    </TRow>
                 </THead>
                 <TBody>
                     {(b: PendingWorklogItem) => (
-                        <tr key={b.id} onContextMenu={(e) => showContext(e, b)} className={b.rowClass} data-test-id={b.ticketNo}>
+                        <TRow key={b.id} onContextMenu={(e) => showContext(e, b)} className={b.rowClass} data-test-id={b.ticketNo}>
                             <td>
                                 {b.selected ? (
                                     <Checkbox checked onChange={() => selectRowItem(b)} />
@@ -264,18 +265,18 @@ export default function PendingWorklog(props: BaseGadgetProps) {
                                     <i className="fa fa-ellipsis-v cursor-pointer" onClick={(e) => showContext(e, b)} />
                                 )}
                             </td>
-                            <td>
+                            <td key="ticketNo">
                                 <ProjectColorDot ticketNo={b.ticketNo} className="mr-1.5" />
                                 <Link href={b.ticketUrl} className="link strike">
                                     {b.ticketNo}
                                 </Link>
                             </td>
-                            <td>{b.summary}</td>
-                            <td>{b.assignee}</td>
-                            <td>{b.displayDate}</td>
-                            <td>{b.timeSpent}</td>
-                            <td>{b.description}</td>
-                        </tr>
+                            <td key="summary">{b.summary}</td>
+                            <td key="assignee">{b.assignee}</td>
+                            <td key="dateStarted">{b.displayDate}</td>
+                            <td key="timeSpent">{b.timeSpent}</td>
+                            <td key="description">{b.description}</td>
+                        </TRow>
                     )}
                 </TBody>
                 <NoDataRow span={7}>No worklog pending to be uploaded!</NoDataRow>

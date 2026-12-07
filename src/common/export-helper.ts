@@ -1,12 +1,10 @@
-import { createFlow, savePdf } from 'fluxo-ui/pdf';
 import type { FlowComposer } from 'fluxo-ui/pdf';
-import { buildPdfFromTable } from 'fluxo-ui/pdf/html';
 
 import { inject } from '@services';
 
 import { exportCsv } from '../utils/helpers';
 
-import Exporter, { ExportFormat, getCellExportData } from './Exporter';
+import { ExportFormat, getCellExportData } from './export-format';
 
 function isVisible(el: Element): boolean {
     return (el as HTMLElement).offsetParent !== null;
@@ -66,11 +64,11 @@ export class ExportHelper {
     fileName?: string;
     format?: string;
 
-    export(): void {
+    async export(): Promise<void> {
         if (this.format && this.format.toUpperCase() === 'XLSX') {
-            this.exportToXlsx();
+            await this.exportToXlsx();
         } else if (this.format && this.format === ExportFormat.PDF) {
-            this.exportToPDF();
+            await this.exportToPDF();
         } else {
             this.exportToCsv();
         }
@@ -92,13 +90,14 @@ export class ExportHelper {
         return tables.find(isVisible) || tables[0] || null;
     }
 
-    exportToXlsx(): void {
+    async exportToXlsx(): Promise<void> {
         const root = this.getElement();
         if (!root) return;
 
         const tables = Array.from(root.querySelectorAll<HTMLTableElement>('table.exportable'));
         if (tables.length === 0) return;
 
+        const { default: Exporter } = await import('./Exporter');
         const exporter = new Exporter();
         tables.forEach((tbl) => exporter.addTable(tbl));
 
@@ -125,12 +124,14 @@ export class ExportHelper {
         this.exportTable(table, sheetName);
     }
 
-    exportToPDF(): void {
+    async exportToPDF(): Promise<void> {
         const root = this.getElement();
         if (!root) return;
 
         const table = this.getPrimaryTable(root);
         if (!table) return;
+
+        const [{ createFlow, savePdf }, { buildPdfFromTable }] = await Promise.all([import('fluxo-ui/pdf'), import('fluxo-ui/pdf/html')]);
 
         const fileName = table.getAttribute('data-export-sheet-name') || this.fileName || 'download';
         const { doc } = buildPdfFromTable(table, {

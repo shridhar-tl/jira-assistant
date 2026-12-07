@@ -4,6 +4,7 @@ import { useWorklogStore } from './datastore';
 import FlatGroupableWorklog from './FlatGroupableWorklog';
 import IssueDayWiseGrid from './issue-daywise';
 import GroupedDataGrid from './userdaywise/GroupedDataGrid';
+import type { ReportSettingsChanged } from './useReportColumnLayout';
 import UserProjectWiseSummary from './userprojectwise';
 import Visualization from './visualization';
 import './WorklogReport.css';
@@ -27,7 +28,7 @@ const noData = (
 
 interface ReportProps {
     isLoading?: boolean;
-    onSettingsChanged?: () => void;
+    onSettingsChanged?: ReportSettingsChanged;
 }
 
 export default function Report({ isLoading, onSettingsChanged }: ReportProps) {
@@ -68,7 +69,7 @@ export default function Report({ isLoading, onSettingsChanged }: ReportProps) {
 
 interface ReportDataProps {
     boardId?: string;
-    onSettingsChanged?: () => void;
+    onSettingsChanged?: ReportSettingsChanged;
 }
 
 function ReportData({ boardId, onSettingsChanged }: ReportDataProps) {
@@ -99,7 +100,7 @@ function ReportData({ boardId, onSettingsChanged }: ReportDataProps) {
             )}
             {!isSprint && (
                 <TabPage header="Flat - [Issue daywise]" className="no-padding">
-                    <IssueDayWiseGrid exportSheetName="Flat - [Issue daywise]" boardId={boardId} />
+                    <IssueDayWiseGrid exportSheetName="Flat - [Issue daywise]" boardId={boardId} onSettingsChanged={onSettingsChanged} />
                 </TabPage>
             )}
             <TabPage header="Flat (Groupable)" className="no-padding">
@@ -107,7 +108,7 @@ function ReportData({ boardId, onSettingsChanged }: ReportDataProps) {
             </TabPage>
             {showSummaryReport && (
                 <TabPage header="Summary - (User project wise)" className="no-padding">
-                    <UserProjectWiseSummary exportSheetName="Summary (User project wise)" boardId={boardId} />
+                    <UserProjectWiseSummary exportSheetName="Summary (User project wise)" boardId={boardId} onSettingsChanged={onSettingsChanged} />
                 </TabPage>
             )}
             <TabPage header="Visualization" className="no-padding">

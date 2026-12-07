@@ -157,6 +157,8 @@ interface IssueInfoProps {
     convertSecs: (val: number) => any;
 }
 
+export const issueDetailsColumnId = 'issueDetails';
+
 export function IssueInfo({ issue: t, showParentSummary, hideEstimate, convertSecs }: IssueInfoProps) {
     const oe = convertSecs(t.originalestimate);
     const re = convertSecs(t.remainingestimate);

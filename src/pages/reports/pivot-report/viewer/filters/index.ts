@@ -37,8 +37,10 @@ function normalizeTypeForLikeComparison(field: any) {
     return normalizeTypeWithOptions(field, likeComparerFieldMapping, 'name');
 }
 
-const functionsMap: Record<string, Function> = Object.keys(functions).reduce((result: Record<string, Function>, key: string) => {
-    result[key.toLowerCase()] = (functions as Record<string, Function>)[key];
+type FilterFunction = (this: Scope, ...args: unknown[]) => unknown;
+
+const functionsMap: Record<string, FilterFunction> = Object.keys(functions).reduce((result: Record<string, FilterFunction>, key: string) => {
+    result[key.toLowerCase()] = (functions as Record<string, FilterFunction>)[key];
     return result;
 }, {});
 

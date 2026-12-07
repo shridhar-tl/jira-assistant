@@ -1,28 +1,6 @@
-import { createContext, useContext, useState, useRef, useEffect, ReactNode } from 'react';
+import { useState, useRef, useEffect, ReactNode } from 'react';
 
-interface MenuItem {
-    label: string;
-    icon?: string;
-    command?: () => void;
-    disabled?: boolean;
-    items?: MenuItem[];
-    separator?: boolean;
-}
-
-interface ContextMenuContextType {
-    show: (event: React.MouseEvent, items: MenuItem[]) => void;
-    hide: () => void;
-}
-
-const ContextMenuContext = createContext<ContextMenuContextType | null>(null);
-
-export function useContextMenu() {
-    const context = useContext(ContextMenuContext);
-    if (!context) {
-        throw new Error('useContextMenu must be used within ContextMenuProvider');
-    }
-    return context;
-}
+import { ContextMenuContext, type MenuItem } from './context-menu-context';
 
 export function ContextMenuProvider({ children }: { children: ReactNode }) {
     const [visible, setVisible] = useState(false);

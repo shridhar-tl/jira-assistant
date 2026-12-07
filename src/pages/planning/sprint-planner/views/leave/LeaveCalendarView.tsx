@@ -9,7 +9,7 @@ import { inject } from '@services';
 import {
     Button,
     Calendar,
-    CalendarViewMode,
+    CalendarViews,
     Multiselect,
     type CalendarDragInfo,
     type CalendarEntryRenderer,
@@ -39,12 +39,12 @@ interface LeaveRange {
 
 type EditState = { entry: LeaveEntry } | { defaults: LeaveDefaults };
 
-const calendarViews = [CalendarViewMode.dayGridMonth, CalendarViewMode.dayGridWeek, CalendarViewMode.dayGridDay, CalendarViewMode.listMonth];
+const calendarViews = [CalendarViews.dayGridMonth, CalendarViews.dayGridWeek, CalendarViews.dayGridDay, CalendarViews.listMonth];
 const viewLabels = {
-    [CalendarViewMode.dayGridMonth]: 'Month',
-    [CalendarViewMode.dayGridWeek]: 'Week',
-    [CalendarViewMode.dayGridDay]: 'Day',
-    [CalendarViewMode.listMonth]: 'List',
+    [CalendarViews.dayGridMonth]: 'Month',
+    [CalendarViews.dayGridWeek]: 'Week',
+    [CalendarViews.dayGridDay]: 'Day',
+    [CalendarViews.listMonth]: 'List',
 };
 
 function getLeave(entry: ResolvedCalendarEntry): LeaveEntry | null {
@@ -194,10 +194,10 @@ export default function LeaveCalendarView({ model }: LeaveCalendarViewProps) {
                 <Calendar
                     key={isPhone ? 'list' : 'month'}
                     entries={calendarEntries}
-                    initialView={isPhone ? CalendarViewMode.listMonth : CalendarViewMode.dayGridMonth}
+                    initialView={isPhone ? CalendarViews.listMonth : CalendarViews.dayGridMonth}
                     headerToolbarViews={calendarViews}
                     viewLabels={viewLabels}
-                    navLinkView={CalendarViewMode.dayGridDay}
+                    navLinkView={CalendarViews.dayGridDay}
                     height="100%"
                     firstDayOfWeek={firstDayOfWeek}
                     businessHours={businessHours}

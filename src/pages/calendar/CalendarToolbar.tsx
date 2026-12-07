@@ -1,6 +1,6 @@
 import classNames from 'classnames';
-import type { CalendarViewMode, ToolbarEndRenderProps } from 'fluxo-ui';
 
+import type { CalendarToolbarEndRenderProps, CalendarViewMode } from '@components';
 import { Button, hideTooltip, showTooltip } from '@components';
 
 import { isTimeGridView } from './calendar-utils';
@@ -20,7 +20,7 @@ interface CalendarToolbarProps {
     onUploadAll: (target: HTMLElement) => void;
     onRefresh: () => void;
     onSettings: () => void;
-    injectedComponents?: ToolbarEndRenderProps | false;
+    injectedComponents?: CalendarToolbarEndRenderProps | false;
 }
 
 export default function CalendarToolbar({

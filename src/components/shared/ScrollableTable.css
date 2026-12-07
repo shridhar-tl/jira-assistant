@@ -33,6 +33,26 @@
         white-space: nowrap;
     }
 
+    table thead th[data-col-id] > div {
+        overflow: hidden;
+    }
+
+    table thead th:last-child > .eui-column-resizer {
+        right: 0;
+    }
+
+    table thead th.col-dragging {
+        opacity: 0.45;
+    }
+
+    table thead th.col-drop-before {
+        box-shadow: inset 3px 0 0 var(--border-focus);
+    }
+
+    table thead th.col-drop-after {
+        box-shadow: inset -3px 0 0 var(--border-focus);
+    }
+
     table tbody td {
         border-bottom: 1px solid var(--border-primary);
         padding: 5px 10px;

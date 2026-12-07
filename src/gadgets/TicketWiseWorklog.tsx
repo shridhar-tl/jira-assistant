@@ -11,13 +11,13 @@ import { useWorklogMerge } from '@hooks';
 
 import { GadgetActionType } from '@constants';
 
-import { Column, NoDataRow, ScrollableTable, TBody, THead } from '../components/shared/ScrollableTable';
+import { Column, NoDataRow, ScrollableTable, TBody, THead, TRow } from '../components/shared/ScrollableTable';
 import DateRangePicker, { resolveDateRange } from '../controls/DateRangePicker';
 import Link from '../controls/Link';
 import { DateDisplay } from '../display-controls';
 import { formatTs, getRowStatus } from '../services/utils-service';
 
-import { GadgetContainer, useBaseGadget, type BaseGadgetProps } from './BaseGadget';
+import { GadgetContainer, useBaseGadget, useGadgetColumnLayout, type BaseGadgetProps } from './BaseGadget';
 import { GadgetTitle } from './constants';
 
 interface WorklogEntry {
@@ -54,6 +54,7 @@ export default function TicketWiseWorklog(props: BaseGadgetProps) {
     const { setIsLoading, addWorklog, editWorklog, performAction, settingsRef, saveSettings } = gadgetHook;
     const { $worklog, $userutils, $utils, $message } = inject('WorklogService', 'UserUtilsService', 'UtilsService', 'MessageService');
     const { resolveUploadOptions, mergeConfirmation } = useWorklogMerge();
+    const columnLayout = useGadgetColumnLayout(props, gadgetHook);
 
     const refreshData = useCallback(() => {
         const selDate = { ...resolveDateRange(settingsRef.current.dateRange), dateWise: false };
@@ -147,35 +148,35 @@ export default function TicketWiseWorklog(props: BaseGadgetProps) {
             refreshData={refreshData}
             customActions={customActions}
         >
-            <ScrollableTable dataset={worklogs} exportSheetName="Ticketwise worklog">
+            <ScrollableTable dataset={worklogs} exportSheetName="Ticketwise worklog" resizableColumns reorderableColumns {...columnLayout}>
                 <THead>
-                    <tr>
-                        <Column sortBy="ticketNo" style={{ width: '100px' }}>
+                    <TRow>
+                        <Column id="ticketNo" sortBy="ticketNo" style={{ width: '100px' }}>
                             Ticket No
                         </Column>
-                        <Column sortBy="summary">Summary</Column>
-                        <Column sortBy="totalHours">Total Hours</Column>
-                        <Column sortBy="uploaded">Uploaded</Column>
-                        <Column sortBy="pendingUpload">Pending Upload</Column>
-                        <Column sortBy="parentKey">Parent Ticket</Column>
-                        <Column>Dates Logged</Column>
-                        <Column style={{ width: '400px' }}>Description</Column>
-                    </tr>
+                        <Column id="summary" sortBy="summary">Summary</Column>
+                        <Column id="totalHours" sortBy="totalHours">Total Hours</Column>
+                        <Column id="uploaded" sortBy="uploaded">Uploaded</Column>
+                        <Column id="pendingUpload" sortBy="pendingUpload">Pending Upload</Column>
+                        <Column id="parentKey" sortBy="parentKey">Parent Ticket</Column>
+                        <Column id="datesLogged">Dates Logged</Column>
+                        <Column id="description" style={{ width: '400px' }}>Description</Column>
+                    </TRow>
                 </THead>
                 <TBody>
                     {(b: TicketWorklogItem) => (
-                        <tr key={b.ticketNo} onContextMenu={(e) => showContext(e, b)} className={b.rowClass} data-test-id={b.ticketNo}>
-                            <td>
+                        <TRow key={b.ticketNo} onContextMenu={(e) => showContext(e, b)} className={b.rowClass} data-test-id={b.ticketNo}>
+                            <td key="ticketNo">
                                 <Link href={b.ticketUrl} className="link strike">
                                     {b.ticketNo}
                                 </Link>
                             </td>
-                            <td>{b.summary}</td>
-                            <td>{b.totalHours}</td>
-                            <td>{b.uploaded}</td>
-                            <td>{b.pendingUpload}</td>
-                            <td>{b.parentKey ? `${b.parentKey} - ${b.parentSumm}` : ''}</td>
-                            <td>
+                            <td key="summary">{b.summary}</td>
+                            <td key="totalHours">{b.totalHours}</td>
+                            <td key="uploaded">{b.uploaded}</td>
+                            <td key="pendingUpload">{b.pendingUpload}</td>
+                            <td key="parentKey">{b.parentKey ? `${b.parentKey} - ${b.parentSumm}` : ''}</td>
+                            <td key="datesLogged">
                                 <ul className="flex flex-wrap gap-1">
                                     {b.logData?.map((ld, x) => (
                                         <li key={x}>
@@ -202,8 +203,8 @@ export default function TicketWiseWorklog(props: BaseGadgetProps) {
                                     ))}
                                 </ul>
                             </td>
-                            <td>{b.description}</td>
-                        </tr>
+                            <td key="description">{b.description}</td>
+                        </TRow>
                     )}
                 </TBody>
                 <NoDataRow span={8}>No records exist</NoDataRow>

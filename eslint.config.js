@@ -65,7 +65,7 @@ export default tseslint.config(
                 },
             ],
             ...reactHooks.configs.recommended.rules,
-            'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
+            'react-refresh/only-export-components': ['warn', { allowConstantExport: true, extraHOCs: ['withInitParams', 'withAuthInfo', 'withSimpleAuth', 'withProvider', 'connect'] }],
             quotes: ['error', 'single'],
             'react/jsx-key': 'error',
             'react/no-danger': 'error',
@@ -106,6 +106,12 @@ export default tseslint.config(
             'no-unused-private-class-members': 'error',
             'no-unused-labels': 'error',
             '@typescript-eslint/no-explicit-any': 'off',
+        },
+    },
+    {
+        files: ['src/main.tsx', 'src/main.plugin.tsx'],
+        rules: {
+            'react-refresh/only-export-components': 'off',
         },
     },
 );

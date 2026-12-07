@@ -1,5 +1,6 @@
 import { endOfMonth, isToday, startOfMonth } from 'date-fns';
 
+import type { TableColumnLayout } from '@components/shared';
 import type { AgileBoard, SprintSelectionMap } from '@components/shared/sprint-selector';
 
 import createStore from '../../common/store';
@@ -44,6 +45,7 @@ const initialData = {
 
     sprints: [] as any[],
     userExpnState: {} as any, // This would contain [uid]: true when user is expanded in group
+    columnLayouts: {} as Record<string, TableColumnLayout>,
     //sprintsList_{boardId}:[{sprint}]
     //groupReport_{boardId}:{weeks:[],dates:[], groupedData:[{group}]}
 };
@@ -86,6 +88,7 @@ export function getSettingsObj(data: any, opts?: any) {
         selSprints = {},
         userGroups,
         flatTableSettings,
+        columnLayouts,
     } = data;
 
     const toStore = removeUndefined({
@@ -114,6 +117,7 @@ export function getSettingsObj(data: any, opts?: any) {
         sprintList,
         selSprints,
         flatTableSettings: removeUndefined(flatTableSettings),
+        columnLayouts,
     });
 
     if (filterDate && isToday(filterDate instanceof Date ? filterDate : new Date(filterDate))) {

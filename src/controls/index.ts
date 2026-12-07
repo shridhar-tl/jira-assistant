@@ -1,4 +1,4 @@
-export { Draggable, Droppable, Sortable } from 'fluxo-ui';
+export { Draggable, Droppable, Sortable } from '@components';
 export { default as ColorPicker } from './ColorPicker';
 export { default as DateRangePicker, getQuickDateValue, labelText, resolveDateRange } from './DateRangePicker';
 export type { DateRangeValue, DateSelectedCallbackArg, QuickDateRange } from './DateRangePicker';

@@ -53,6 +53,8 @@ export function getDefaultSettings(): TimeInStatusSettings {
         displayColumns: [...defaultDisplayColumns],
         sortField: null,
         isDesc: false,
+        issueColumnLayout: {},
+        bottleneckColumnLayout: {},
     };
 }
 
@@ -121,6 +123,12 @@ export function normalizeSettings(stored?: StoredTimeInStatusSettings | null): T
     settings.dcIssueLimit = Math.min(maxDcIssueLimit, Math.max(1, Math.floor(Number(settings.dcIssueLimit) || defaultDcIssueLimit)));
     settings.workingHoursOnly = !!settings.workingHoursOnly;
     settings.isDesc = !!settings.isDesc;
+    if (!settings.issueColumnLayout || typeof settings.issueColumnLayout !== 'object') {
+        settings.issueColumnLayout = {};
+    }
+    if (!settings.bottleneckColumnLayout || typeof settings.bottleneckColumnLayout !== 'object') {
+        settings.bottleneckColumnLayout = {};
+    }
 
     return settings;
 }

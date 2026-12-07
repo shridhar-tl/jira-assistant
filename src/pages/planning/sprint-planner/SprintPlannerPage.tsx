@@ -115,7 +115,7 @@ export default function SprintPlannerPage() {
         helper.element = contentRef.current;
         helper.fileName = `${data?.board.name || 'planner'} - ${plannerViews.find((v) => v.value === view)?.label}`;
         helper.format = 'XLSX';
-        helper.export();
+        void helper.export();
     }, [data?.board.name, view]);
 
     const renderView = () => {

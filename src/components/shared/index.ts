@@ -1,5 +1,7 @@
-export { ContextMenuProvider, useContextMenu } from './ContextMenu';
+export { ContextMenuProvider } from './ContextMenu';
+export { useContextMenu } from './context-menu-context';
 export { ScrollableTable, THead, TBody, TRow, Column, NoDataRow } from './ScrollableTable';
+export type { TableColumnLayout } from './ScrollableTable';
 export { default as RapidViewList, type RapidView } from './RapidViewList';
 export { default as SprintList } from './SprintList';
 export { default as ProjectColorDot } from './ProjectColorDot';

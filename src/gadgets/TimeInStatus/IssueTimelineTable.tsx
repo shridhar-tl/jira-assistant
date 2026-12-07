@@ -4,7 +4,7 @@ import classNames from 'classnames';
 
 import { Multiselect, SelectButton, TextInput } from '@components';
 
-import { Column, ScrollableTable, TBody, THead, TRow } from '@components/shared';
+import { Column, ScrollableTable, TBody, THead, TRow, type TableColumnLayout } from '@components/shared';
 
 import { DateDisplay, TicketDisplay, TimeSpentDisplay } from '../../display-controls';
 
@@ -78,7 +78,7 @@ export default function IssueTimelineTable({ model, settings, onSettingsChange, 
     const [searchText, setSearchText] = useState('');
     const [statusFilter, setStatusFilter] = useState<string[]>([]);
     const { dayLength, statusColors, statuses, issues, timelineStart, timelineEnd } = model;
-    const { displayColumns, sortField, isDesc, timelineScale } = settings;
+    const { displayColumns, sortField, isDesc, timelineScale, issueColumnLayout } = settings;
 
     const columns = useMemo<IssueColumn[]>(() => {
         const durationColumn = (id: string, label: string, getValue: (m: IssueStatusMetrics) => number | null): IssueColumn => ({
@@ -247,6 +247,11 @@ export default function IssueTimelineTable({ model, settings, onSettingsChange, 
         [onSettingsChange],
     );
 
+    const handleColumnLayoutChange = useCallback(
+        (layout: TableColumnLayout) => onSettingsChange({ issueColumnLayout: layout }),
+        [onSettingsChange],
+    );
+
     return (
         <div className="flex min-h-0 flex-1 flex-col gap-2">
             <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -304,17 +309,21 @@ export default function IssueTimelineTable({ model, settings, onSettingsChange, 
                     exportSheetName="Time in status - issues"
                     className="w-full text-xs"
                     containerStyle={{ height: '100%' }}
+                    resizableColumns
+                    reorderableColumns
+                    columnLayout={issueColumnLayout}
+                    onColumnLayoutChange={handleColumnLayoutChange}
                 >
                     <THead>
                         <TRow>
-                            <Column sortBy="key" className={headClass}>
+                            <Column id="key" sortBy="key" className={headClass}>
                                 Issue
                             </Column>
-                            <Column sortBy="summary" className={classNames(headClass, 'min-w-48')}>
+                            <Column id="summary" sortBy="summary" className={classNames(headClass, 'min-w-48')}>
                                 Summary
                             </Column>
                             {columns.map((column) => (
-                                <Column key={column.id} sortBy={column.id} className={headClass}>
+                                <Column key={column.id} id={column.id} sortBy={column.id} className={headClass}>
                                     {column.label}
                                 </Column>
                             ))}
@@ -323,7 +332,7 @@ export default function IssueTimelineTable({ model, settings, onSettingsChange, 
                     <TBody>
                         {rows.map((m) => (
                             <TRow key={m.issue.key} className="border-b border-(--border-primary) hover:bg-(--bg-hover)">
-                                <td className="px-2 py-1.5 whitespace-nowrap">
+                                <td key="key" className="px-2 py-1.5 whitespace-nowrap">
                                     <div className="flex items-center gap-1">
                                         <TicketDisplay value={m.issue.key} url={m.issue.url} onAddWorklog={onAddWorklog} tag={null} />
                                         {m.isPartialHistory && (
@@ -334,7 +343,7 @@ export default function IssueTimelineTable({ model, settings, onSettingsChange, 
                                         )}
                                     </div>
                                 </td>
-                                <td className="max-w-80 truncate px-2 py-1.5 text-(--text-primary)" title={m.issue.summary}>
+                                <td key="summary" className="max-w-80 truncate px-2 py-1.5 text-(--text-primary)" title={m.issue.summary}>
                                     {m.issue.summary}
                                 </td>
                                 {columns.map((column) => (

@@ -1,6 +1,6 @@
-import type { EntryRenderContext, ResolvedCalendarEntry } from 'fluxo-ui';
-
 import { useService } from '@/services/injector';
+
+import type { EntryRenderContext, ResolvedCalendarEntry } from '@components';
 
 import type { Meeting, Worklog } from '@types';
 

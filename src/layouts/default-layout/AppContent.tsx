@@ -2,9 +2,9 @@ import { Suspense, memo } from 'react';
 
 import { Route, Routes } from 'react-router';
 
-import { DragDropProvider } from 'fluxo-ui';
-
 import { BlockLoading } from '@/components/Loading';
+
+import { DragDropProvider } from '@components';
 
 import routes from '../../routes';
 

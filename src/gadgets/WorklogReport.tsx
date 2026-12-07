@@ -24,6 +24,7 @@ import {
 import Report from './WorklogReport/Report';
 import CustomActions from './WorklogReport/settings/CustomActions';
 import SettingsDialog from './WorklogReport/settings/SettingsDialog';
+import type { ReportSettingsChanged } from './WorklogReport/useReportColumnLayout';
 import WorklogReportInfo from './WorklogReport/WorklogReportInfo';
 
 const reportErrorMessage = 'Unable to generate the report. Look at console log for more details';
@@ -59,6 +60,8 @@ function WorklogReportInner(props: BaseGadgetProps) {
         },
         [props, getState],
     );
+
+    const reportSettingsChanged = useCallback<ReportSettingsChanged>((changes) => void saveSettings(undefined, changes), [saveSettings]);
 
     const refreshData = useCallback(async () => {
         selSprintsRef.current = getState().selSprints;
@@ -143,7 +146,7 @@ function WorklogReportInner(props: BaseGadgetProps) {
                 {showSettings && <SettingsDialog onHide={handleSettingsHide} />}
                 {showGroupsPopup && <GroupEditor groups={userGroups} onHide={handleGroupsHide} />}
                 {!reportLoaded && !loadingData && <WorklogReportInfo />}
-                {reportLoaded && <Report isLoading={loadingData} onSettingsChanged={() => saveSettings()} />}
+                {reportLoaded && <Report isLoading={loadingData} onSettingsChanged={reportSettingsChanged} />}
                 {showWorklogPopup && (
                     <AddWorklog worklog={worklogItem} onDone={handleWorklogDone} onHide={handleWorklogHide} uploadImmediately={true} />
                 )}

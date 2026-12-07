@@ -3,6 +3,7 @@ import { Fragment, memo, useMemo } from 'react';
 import { ScrollableTable, THead, TRow, Column, TBody } from '../../../components/shared';
 import { useWorklogStore } from '../datastore';
 import { useConvertSecs } from '../userdaywise/useReportUtils';
+import useReportColumnLayout, { type ReportSettingsChanged } from '../useReportColumnLayout';
 
 function getUserName(user: any): string {
     if (!user) return '';
@@ -17,9 +18,11 @@ function calcCostPerSecs(secs: number, costPerHour?: number): number {
 interface UserProjectWiseSummaryProps {
     exportSheetName: string;
     boardId?: string;
+    onSettingsChanged?: ReportSettingsChanged;
 }
 
-export default function UserProjectWiseSummary({ exportSheetName, boardId }: UserProjectWiseSummaryProps) {
+export default function UserProjectWiseSummary({ exportSheetName, boardId, onSettingsChanged }: UserProjectWiseSummaryProps) {
+    const columnLayout = useReportColumnLayout('userProjectWise', onSettingsChanged);
     const state = useWorklogStore();
     const flatWorklogs = boardId ? state[`flatWorklogs_${boardId}`] : state.flatWorklogs;
     const groups = state.groupReport?.groupedData;
@@ -38,25 +41,35 @@ export default function UserProjectWiseSummary({ exportSheetName, boardId }: Use
     const hideGroup = groupedData?.length === 1 && !groupedData[0].name;
 
     return (
-        <ScrollableTable className="table-bordered" exportSheetName={exportSheetName}>
+        <ScrollableTable className="table-bordered" exportSheetName={exportSheetName} resizableColumns {...columnLayout}>
             <THead>
                 <TRow>
-                    {!hideGroup && <Column rowSpan={2}>Group Name</Column>}
-                    <Column rowSpan={2}>User Name</Column>
+                    {!hideGroup && (
+                        <Column id="groupName" rowSpan={2}>
+                            Group Name
+                        </Column>
+                    )}
+                    <Column id="userName" rowSpan={2}>
+                        User Name
+                    </Column>
                     {projects.map((project: any) => (
                         <Column key={project.key} colSpan={project.issueTypes.length + 1}>
                             {project.name}
                         </Column>
                     ))}
-                    <Column rowSpan={2}>Grand Total</Column>
+                    <Column id="grandTotal" rowSpan={2}>
+                        Grand Total
+                    </Column>
                 </TRow>
                 <TRow>
                     {projects.map((project: any, pi: number) => (
                         <Fragment key={pi}>
                             {project.issueTypes.map((it: string, iti: number) => (
-                                <Column key={iti}>{it}</Column>
+                                <Column key={iti} id={`${project.key}:${it}`}>
+                                    {it}
+                                </Column>
                             ))}
-                            <Column>Total</Column>
+                            <Column id={`${project.key}:total`}>Total</Column>
                         </Fragment>
                     ))}
                 </TRow>

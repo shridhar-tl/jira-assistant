@@ -57,7 +57,6 @@ const sample: BuilderSampleReport = {
                         xAxisField: 'project',
                         yAxisField: 'hours',
                         seriesField: 'issueType',
-                        stacked: true,
                     }),
                 ],
             ),

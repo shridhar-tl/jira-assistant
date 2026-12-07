@@ -1,5 +1,7 @@
 import type { ComponentType, ReactNode } from 'react';
 
+import type { TableColumnLayout } from '../shared/ScrollableTable';
+
 export interface ColumnSchema {
     id: string;
     field: string;
@@ -80,6 +82,7 @@ export interface GroupableGridSettings {
     displayColumns?: string[] | null;
     sortField?: string | null;
     isDesc?: boolean;
+    columnLayout?: TableColumnLayout;
 }
 
 export interface GroupableGridProps {
@@ -96,6 +99,7 @@ export interface GroupableGridProps {
     isDesc?: boolean;
     hideGroups?: boolean;
     className?: string;
+    columnLayout?: TableColumnLayout;
     onChange?: (settings: GroupableGridSettings) => void;
 }
 

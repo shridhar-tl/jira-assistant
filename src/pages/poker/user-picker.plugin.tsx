@@ -1,6 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 
-import type { ComponentEvent, ListItem } from 'fluxo-ui';
 import type { PokerUserPicker, UserPickerProps } from 'planning-poker/contracts';
 import type { PokerUserRef } from 'planning-poker/shared/types/poker';
 
@@ -8,6 +7,7 @@ import type { JiraUser } from '@/types';
 
 import { inject } from '@services';
 
+import type { ComponentEvent, ListItem } from '@components';
 import { AutocompleteMulti } from '@components';
 
 

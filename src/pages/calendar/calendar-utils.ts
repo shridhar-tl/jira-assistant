@@ -1,5 +1,6 @@
 import { endOfDay, format, formatDistanceToNow, isAfter, isBefore, isSameDay, parseISO, startOfDay } from 'date-fns';
-import type { CalendarViewMode, ResolvedCalendarEntry } from 'fluxo-ui';
+
+import type { CalendarViewMode, ResolvedCalendarEntry } from '@components';
 
 import { getProjectColor } from '@utils';
 

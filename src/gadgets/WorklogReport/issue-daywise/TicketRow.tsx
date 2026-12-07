@@ -1,4 +1,5 @@
-import { IssueDays, IssueInfo } from '../userdaywise/shared';
+import { TRow } from '../../../components/shared';
+import { IssueDays, IssueInfo, issueDetailsColumnId } from '../userdaywise/shared';
 
 interface TicketRowProps {
     isSprint: boolean;
@@ -33,8 +34,8 @@ export default function TicketRow({
     const hideEstimate = fields?.hideEstimate;
 
     return (
-        <tr className="auto-wrap" data-row-id="ticket" data-current-user={user?.isCurrentUser ? '1' : '0'} data-test-id={issue.ticketNo}>
-            <IssueInfo issue={issue} showParentSummary={false} hideEstimate={hideEstimate} convertSecs={convertSecs} />
+        <TRow className="auto-wrap" data-row-id="ticket" data-current-user={user?.isCurrentUser ? '1' : '0'} data-test-id={issue.ticketNo}>
+            <IssueInfo key={issueDetailsColumnId} issue={issue} showParentSummary={false} hideEstimate={hideEstimate} convertSecs={convertSecs} />
 
             {additionalCols?.map(({ key, Component, props }: any) =>
                 Component ? <Component key={key} value={issue.fields?.[key]} {...props} /> : <td key={key}>{issue.fields?.[key]}</td>,
@@ -68,6 +69,6 @@ export default function TicketRow({
 
             {isSprint && costView && <td>{issue.allSprintTotalCost}</td>}
             {isSprint && !costView && <td>{convertSecs(issue.allSprintTotalHours)}</td>}
-        </tr>
+        </TRow>
     );
 }

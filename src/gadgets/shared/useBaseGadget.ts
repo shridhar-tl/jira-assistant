@@ -6,8 +6,8 @@ import { showContextMenu } from '@components';
 
 import { EventCategory, GadgetActionType, type GadgetActionTypeValue } from '@constants';
 
+import { ExportFormat } from '../../common/export-format';
 import { ExportHelper } from '../../common/export-helper';
-import { ExportFormat } from '../../common/Exporter';
 
 import type { BaseGadgetProps, BaseGadgetConfig } from './types';
 
@@ -112,7 +112,7 @@ export function useBaseGadget(props: BaseGadgetProps, config: BaseGadgetConfig) 
             exportHelper.format = exportFormat || (typeof config.exportFormat === 'string' ? config.exportFormat : ExportFormat.CSV);
             exportHelper.element = elementRef.current;
             $analytics.trackEvent('Export data', EventCategory.GadgetActions, exportHelper.format);
-            exportHelper.export();
+            void exportHelper.export();
         },
         [config.title, config.exportFormat, $analytics],
     );
