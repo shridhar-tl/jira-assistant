@@ -1,5 +1,9 @@
 import moment from 'moment';
 
+import { isSameJiraUser } from '@utils';
+
+import type { JiraUser } from '@types';
+
 import { inject } from '../../services/injector';
 
 import type { WorklogReportState } from './datastore';
@@ -300,8 +304,17 @@ async function getIssuesWithWorklogFor(period: ReportPeriod, state: GenerationSe
     return await svc.$jira.searchTickets(jql, fieldsToFetch, undefined, getWorklogRangeOptions(period));
 }
 
+function isCurrentUserScopedToProjects({ userListMode, userGroups }: GenerationSettings): boolean {
+    if (userListMode !== '3' && userListMode !== '4') {
+        return false;
+    }
+    const { $session } = inject('SessionService');
+    const currentUser: JiraUser = $session.CurrentUser.jiraUser;
+    return userListMode === '3' || !userGroups.some((group) => (group.users as JiraUser[] | undefined)?.some((u) => isSameJiraUser(u, currentUser)));
+}
+
 function getScopeJql(keys: string[], state: GenerationSettings, additionalJQL = ''): string {
-    const projectKeys = state.userListMode === '3' ? getProjectKeys(state) : undefined;
+    const projectKeys = isCurrentUserScopedToProjects(state) ? getProjectKeys(state) : undefined;
     const projectJQL = projectKeys ? ` AND project in ("${projectKeys.join('","')}")` : '';
     return `issuekey in ("${keys.join('","')}")${projectJQL}${additionalJQL}`;
 }
@@ -321,7 +334,7 @@ async function getIssuesInScope(keys: string[], period: ReportPeriod, state: Gen
 
 export async function isIssueInRangeScope(key: string, state: GenerationSettings): Promise<boolean> {
     const { additionalJQL } = getScopeOptions(state);
-    if (!additionalJQL && state.userListMode !== '3') {
+    if (!additionalJQL && !isCurrentUserScopedToProjects(state)) {
         return true;
     }
 
