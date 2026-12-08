@@ -500,6 +500,8 @@ export function getWeekGroup<T extends DateItem>(dates: T[]): WeekGroup<T>[] {
 
 export type ImportDateOrder = 'auto' | 'dmy' | 'mdy';
 
+export const importDateOrders: ImportDateOrder[] = ['auto', 'dmy', 'mdy'];
+
 export interface ImportDateParseResult {
     date: Date | null;
     ambiguous: boolean;
@@ -522,6 +524,58 @@ const importDateBases = [
     'MMM dd, yyyy',
 ];
 const importDateFormats = importDateBases.flatMap((base) => (base.includes('\'T\'') ? [base] : importTimeSuffixes.map((suffix) => base + suffix)));
+const dayFirstFormatRegex = /^dd?[/.-]MM?[/.-]/;
+const monthFirstFormatRegex = /^MM?[/.-]dd?[/.-]/;
+
+function orderOfDateFormat(dateFormat = ''): ImportDateOrder {
+    if (dayFirstFormatRegex.test(dateFormat)) {
+        return 'dmy';
+    }
+    return monthFirstFormatRegex.test(dateFormat) ? 'mdy' : 'auto';
+}
+
+function orderOfLocale(): ImportDateOrder {
+    const parts = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(new Date()).map((p) => p.type);
+    const day = parts.indexOf('day');
+    const month = parts.indexOf('month');
+    if (parts.indexOf('year') < Math.min(day, month)) {
+        return 'auto';
+    }
+    return day < month ? 'dmy' : 'mdy';
+}
+
+export function detectImportDateOrder(values: string[], userDateFormat?: string): ImportDateOrder {
+    let dayFirst = false;
+    let monthFirst = false;
+    const firstParts = new Set<number>();
+    const secondParts = new Set<number>();
+    for (const value of values) {
+        const numeric = numericImportDateRegex.exec((value || '').trim());
+        if (numeric) {
+            const first = Number(numeric[1]);
+            const second = Number(numeric[2]);
+            dayFirst ||= first > 12 && second <= 12;
+            monthFirst ||= second > 12 && first <= 12;
+            firstParts.add(first);
+            secondParts.add(second);
+        }
+    }
+
+    if (dayFirst && monthFirst) {
+        return 'auto';
+    }
+    if (dayFirst || monthFirst) {
+        return dayFirst ? 'dmy' : 'mdy';
+    }
+    if (firstParts.size === 1 && secondParts.size > 1) {
+        return 'mdy';
+    }
+    if (secondParts.size === 1 && firstParts.size > 1) {
+        return 'dmy';
+    }
+    const userOrder = orderOfDateFormat(userDateFormat);
+    return userOrder === 'auto' ? orderOfLocale() : userOrder;
+}
 
 function buildLocalDate(year: number, month: number, day: number, hours: number, minutes: number, seconds: number): Date | null {
     const date = new Date(year, month - 1, day, hours, minutes, seconds);

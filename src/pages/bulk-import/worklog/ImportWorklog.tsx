@@ -6,11 +6,11 @@ import { inject } from '@services';
 
 import { Checkbox, Column, NoDataRow, ScrollableTable, TBody, THead, TRow } from '@components';
 
-import { exportCsv, getErrorMessage, parseImportDate, parseTimespent, type ImportDateOrder } from '@utils';
+import { detectImportDateOrder, exportCsv, getErrorMessage, parseImportDate, parseTimespent, type ImportDateOrder } from '@utils';
 
 import type { Issue } from '@types';
 
-import { fieldMapping, wlStatusError, wlStatusExcluded, wlStatusInvalid, wlStatusWillImport } from './worklog-utils';
+import { fieldMapping, getSavedDateOrder, saveDateOrder, wlStatusError, wlStatusExcluded, wlStatusInvalid, wlStatusWillImport } from './worklog-utils';
 import WorklogActionBar from './WorklogActionBar';
 import WorklogEmptyState from './WorklogEmptyState';
 import WorklogPageHeader from './WorklogPageHeader';
@@ -23,6 +23,8 @@ const msgTicketNotFound = 'Ticket does not exist in Jira or you do not have acce
 const msgUploadFailed = 'Unable to upload the worklog';
 const msgSaveFailed = 'Unable to save the worklog';
 const msgLookupFailed = 'Unable to look up the tickets in Jira';
+const msgDateAmbiguous = 'Log Date is ambiguous. Select the date format of the file';
+const msgAmbiguousDates = 'Dates in this file can be read as both DD/MM/YYYY and MM/DD/YYYY. Select the date format of the file from the "Date format" list.';
 
 type RawWorklog = Record<string, string | undefined>;
 
@@ -46,7 +48,7 @@ function buildWorklogRow(raw: RawWorklog, order: ImportDateOrder): WorklogRow {
         if (date) {
             startDate = date;
         } else {
-            errors.push(ambiguous ? 'Log Date is ambiguous. Select the date format of the file' : 'Log Date is invalid');
+            errors.push(ambiguous ? msgDateAmbiguous : 'Log Date is invalid');
         }
     }
 
@@ -88,7 +90,7 @@ export default function ImportWorklogPage() {
     const [selectedCount, setSelectedCount] = useState<number | ''>('');
     const [autoUpload, setAutoUpload] = useState(() => $session.CurrentUser.autoUpload || false);
     const [isLoading, setIsLoading] = useState(false);
-    const [dateOrder, setDateOrder] = useState<ImportDateOrder>('auto');
+    const [dateOrder, setDateOrder] = useState<ImportDateOrder>(getSavedDateOrder);
     const rawRowsRef = useRef<RawWorklog[] | null>(null);
     const loadIdRef = useRef(0);
 
@@ -113,7 +115,11 @@ export default function ImportWorklogPage() {
 
     const processData = useCallback(
         (data: RawWorklog[], order: ImportDateOrder) => {
-            const worklogData = data.map((raw) => buildWorklogRow(raw, order));
+            const fileOrder = order === 'auto' ? detectImportDateOrder(data.map((raw) => raw.startDate || ''), $session.CurrentUser.dateFormat) : order;
+            const worklogData = data.map((raw) => buildWorklogRow(raw, fileOrder));
+            if (worklogData.some((w) => w.error.includes(msgDateAmbiguous))) {
+                $message.warning(msgAmbiguousDates, 'Bulk Import');
+            }
 
             const selectedWorklogs = getSelectedLogs(worklogData);
             const ticketList = Array.from(new Set(selectedWorklogs.map((w) => w.ticketNo)));
@@ -175,7 +181,7 @@ export default function ImportWorklogPage() {
             setSelectAll(true);
             setSelectedCount(selectedWorklogs.length || '');
         },
-        [getSelectedLogs, $ticket, $message],
+        [getSelectedLogs, $ticket, $message, $session],
     );
 
     const fileSelected = useCallback(() => {
@@ -210,6 +216,7 @@ export default function ImportWorklogPage() {
     const dateOrderChanged = useCallback(
         (order: ImportDateOrder) => {
             setDateOrder(order);
+            saveDateOrder(order).catch((err: unknown) => console.error('Failed to save the worklog import date format:', err));
             if (rawRowsRef.current) {
                 processData(rawRowsRef.current, order);
             }
