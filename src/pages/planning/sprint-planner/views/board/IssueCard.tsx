@@ -2,8 +2,10 @@ import { memo, type MouseEvent } from 'react';
 
 import classNames from 'classnames';
 
+import { getContrastText } from '@/utils';
+
 import type { EstimateUnit } from '../../../shared/capacity';
-import { getContrastText, getParentColor, statusCategoryClassNames } from '../../../shared/colors';
+import { getParentColor, statusCategoryClassNames } from '../../../shared/colors';
 import UserAvatar from '../../../shared/components/UserAvatar';
 import { formatEstimate } from '../../../shared/format';
 import type { PlannerIssue } from '../../../shared/types';

@@ -34,9 +34,9 @@ export const sett_page_calendar = {
     showInfo: true,
     eventColor: '#478577',
     worklogColor: '#4f46e5',
-    infoColor_valid: '#4f8a5f',
-    infoColor_less: '#e8c84e',
-    infoColor_high: '#b05a5a',
+    infoColor_valid: '#7cb342',
+    infoColor_less: '#f09300',
+    infoColor_high: '#f4511e',
     suggestionColor: '#f59e0b',
 };
 

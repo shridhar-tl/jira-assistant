@@ -17,6 +17,14 @@ interface GoogleLeaveEvent {
     creator?: GooglePerson;
 }
 
+interface GoogleCalendarListItem {
+    id: string;
+    summary?: string;
+    summaryOverride?: string;
+    backgroundColor?: string;
+    primary?: boolean;
+}
+
 const calendarListApiUrl = 'https://www.googleapis.com/calendar/v3/users/me/calendarList?maxResults=250';
 const maxLeaveEventPages = 4;
 
@@ -42,6 +50,7 @@ export default class CalendarService {
     private $config: ConfigService;
     private $message: MessageService;
     private $request: AjaxRequestService;
+    private calendarList?: Promise<CalendarInfo[]>;
     private CALENDAR_EVENTS_API_URL = 'https://www.googleapis.com/calendar/v3/calendars/{calendarId}/events?';
 
     constructor(
@@ -78,45 +87,58 @@ export default class CalendarService {
         }
     }
 
-    async getEvents(startDate: Date, endDate: Date, options?: { calendar?: string; maxResults?: number }): Promise<MeetingCalendarEntry[]> {
-        const opts = options || {};
+    async getEvents(startDate: Date, endDate: Date, calendarIds?: string[]): Promise<MeetingCalendarEntry[]> {
+        const query = [
+            'showDeleted=false',
+            'singleEvents=true',
+            `timeMin=${encodeURIComponent(startDate.toISOString())}`,
+            `timeMax=${encodeURIComponent(endDate.toISOString())}`,
+            'maxResults=1000',
+            'orderBy=startTime',
+        ].join('&');
 
-        const calendarUrl =
-            this.CALENDAR_EVENTS_API_URL.replace('{calendarId}', encodeURIComponent(opts.calendar || 'primary')) +
-            [
-                'showDeleted=false',
-                'singleEvents=true',
-                `timeMin=${encodeURIComponent(startDate.toISOString())}`,
-                `timeMax=${encodeURIComponent(endDate.toISOString())}`,
-                `maxResults=${opts.maxResults || 1000}`,
-                'orderBy=startTime',
-                'singleEvents=true',
-            ].join('&');
+        const fetchCalendarEvents = async (authToken: string, calendar: CalendarInfo): Promise<MeetingCalendarEntry[]> => {
+            const calendarUrl = this.CALENDAR_EVENTS_API_URL.replace('{calendarId}', encodeURIComponent(calendar.id)) + query;
+            const data = await this.$request.execute('GET', calendarUrl, undefined, {
+                needsPermission: false,
+                Authorization: `Bearer ${authToken}`,
+            });
+
+            return data.items.map((e: any): MeetingCalendarEntry => {
+                const start = toGoogleDate(e.start);
+                const end = toGoogleDate(e.end);
+                const allDay = !e.start.dateTime;
+                return {
+                    id: e.id,
+                    start,
+                    end,
+                    title: e.summary,
+                    url: e.hangoutLink,
+                    entryType: 2,
+                    sourceObject: { ...e, start: { dateTime: start.toISOString() }, end: { dateTime: end.toISOString() }, isAllDay: allDay, source: 'google' },
+                    source: 'google',
+                    editable: false,
+                    allDay,
+                    color: calendar.color,
+                };
+            });
+        };
 
         const onAuthSuccess = async (authToken: string) => {
             try {
-                const data = await this.$request.execute('GET', calendarUrl, undefined, {
-                    needsPermission: false,
-                    Authorization: `Bearer ${authToken}`,
-                });
+                const calendars = (await this.getCalendars()).filter((c) => (calendarIds ? calendarIds.includes(c.id) : c.isDefault));
+                const eventLists = await Promise.all(calendars.map((c) => fetchCalendarEvents(authToken, c)));
 
                 this.$analytics.trackEvent('Fetch calendar data', '', '', 0);
 
-                return data.items.map((e: any): MeetingCalendarEntry => {
-                    const obj: MeetingCalendarEntry = {
-                        id: e.id,
-                        start: toGoogleDate(e.start),
-                        end: toGoogleDate(e.end),
-                        title: e.summary,
-                        url: e.hangoutLink,
-                        entryType: 2,
-                        sourceObject: { ...e, source: 'google' },
-                        source: 'google',
-                        editable: false,
-                        allDay: !e.start.dateTime,
-                    };
-
-                    return obj;
+                // Same meeting is returned by every selected calendar it belongs to
+                const seen = new Set<string>();
+                return eventLists.flat().filter((e) => {
+                    if (seen.has(e.id)) {
+                        return false;
+                    }
+                    seen.add(e.id);
+                    return true;
                 });
             } catch (error: any) {
                 this.$analytics.trackEvent(`Authentication error :-${error?.status || ''}`, '', '', 0);
@@ -165,8 +187,20 @@ export default class CalendarService {
     }
 
     async getCalendarList(): Promise<CalendarInfo[]> {
-        const data = await this.requestWithAuth<{ items?: { id: string; summary?: string; summaryOverride?: string }[] }>(calendarListApiUrl);
-        return (data.items || []).map((c) => ({ id: c.id, name: c.summaryOverride || c.summary || c.id }));
+        const request = this.requestWithAuth<{ items?: GoogleCalendarListItem[] }>(calendarListApiUrl).then(({ items = [] }) =>
+            items.map((c) => ({ id: c.id, name: c.summaryOverride || c.summary || c.id, color: c.backgroundColor, isDefault: !!c.primary })),
+        );
+        this.calendarList = request;
+        request.catch(() => {
+            if (this.calendarList === request) {
+                this.calendarList = undefined;
+            }
+        });
+        return request;
+    }
+
+    private getCalendars(): Promise<CalendarInfo[]> {
+        return this.calendarList || this.getCalendarList();
     }
 
     /** Events of the chosen calendar with the details needed to recognise leave (out of office, free/busy and people). */

@@ -2,7 +2,9 @@ import { useState, type DragEvent } from 'react';
 
 import classNames from 'classnames';
 
-import { getContrastText, getParentColor } from '../../shared/colors';
+import { getContrastText } from '@/utils';
+
+import { getParentColor } from '../../shared/colors';
 import { formatNumber } from '../../shared/format';
 import type { PlannerIssue } from '../../shared/types';
 import type { PiFeatureCell } from '../pi-model';

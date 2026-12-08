@@ -2,7 +2,7 @@ import { endOfDay, format, formatDistanceToNow, isAfter, isBefore, isSameDay, pa
 
 import type { CalendarViewMode, ResolvedCalendarEntry } from '@components';
 
-import { getProjectColor } from '@utils';
+import { getContrastText, getProjectColor } from '@utils';
 
 import type { MeetingCalendarEntry, Worklog, WorklogCalendarEntry } from '@types';
 
@@ -118,7 +118,7 @@ export function createWorklogEvent(entry: WorklogCalendarEntry, settings: Calend
 }
 
 export function createMeetingEvent(meeting: MeetingCalendarEntry, settings: CalendarSettings): CalendarEvent {
-    const color = settings.eventColor || sett_page_calendar.eventColor;
+    const color = meeting.color || settings.eventColor || sett_page_calendar.eventColor;
     return {
         id: meeting.id,
         title: meeting.title || 'Meeting',
@@ -134,6 +134,7 @@ export function createMeetingEvent(meeting: MeetingCalendarEntry, settings: Cale
         },
         color,
         borderColor: color,
+        textColor: meeting.color ? getContrastText(meeting.color) : undefined,
         editable: false,
         resizable: false,
     };

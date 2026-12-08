@@ -40,7 +40,7 @@ export function useCalendarData(settings: CalendarSettings, currentUser: any) {
 
                 if (currentUser.googleIntegration && currentUser.hasGoogleCredentials && settingsToUse.showMeetings) {
                     requests.push(
-                        $calendar.getEvents(startDate, endDate).catch((err: any) => {
+                        $calendar.getEvents(startDate, endDate, currentUser.googleCalendars).catch((err: any) => {
                             let msg = 'Unable to fetch Google meetings!';
                             if (err.error && err.error.message) {
                                 msg += `<br /><br />Reason: ${err.error.message}`;
@@ -53,7 +53,7 @@ export function useCalendarData(settings: CalendarSettings, currentUser: any) {
 
                 if (currentUser.outlookIntegration && currentUser.hasOutlookCredentials && settingsToUse.showMeetings) {
                     requests.push(
-                        $outlook.getEvents(startDate, endDate).catch((err: any) => {
+                        $outlook.getEvents(startDate, endDate, currentUser.outlookCalendars).catch((err: any) => {
                             let msg = 'Unable to fetch Outlook meetings!';
                             if (err.error && err.error.message) {
                                 msg += `<br /><br />Reason: ${err.error.message}`;

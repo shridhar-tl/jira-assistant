@@ -6,6 +6,10 @@ import { inject } from '@services';
 
 import { Checkbox, Dropdown } from '@components';
 
+import { calendarSettingKeys } from '@components/shared';
+
+import IntegratedCalendars from './IntegratedCalendars';
+
 const intervalList = [
     { value: 5, label: 'Every 5 minutes' },
     { value: 10, label: 'Every 10 minutes' },
@@ -86,6 +90,7 @@ export default function MeetingsTab({ settings, userId, removedIntg, onSave, onC
                 return;
             }
             onSave(true, 'hasGoogleCredentials');
+            onSave(undefined, calendarSettingKeys.google);
             $session.CurrentUser.hasGoogleCredentials = true;
             $analytics.trackEvent('Signedin to Google Calendar', 'Integration');
             $message.success('Successfully integrated with google account.');
@@ -131,6 +136,7 @@ export default function MeetingsTab({ settings, userId, removedIntg, onSave, onC
             await $settings.saveGeneralSetting(userId, 'OLBT', null);
             await $settings.saveGeneralSetting(userId, 'OLRT', null);
             onSave(false, 'hasOutlookCredentials');
+            onSave(undefined, calendarSettingKeys.outlook);
         });
     };
 
@@ -183,6 +189,13 @@ export default function MeetingsTab({ settings, userId, removedIntg, onSave, onC
                                 </div>
                             )}
                         </div>
+
+                        <IntegratedCalendars
+                            source="outlook"
+                            enabled={!!settings.outlookIntegration && !!settings.hasOutlookCredentials}
+                            saved={settings[calendarSettingKeys.outlook]}
+                            onChange={(selected) => onSave(selected, calendarSettingKeys.outlook)}
+                        />
                     </div>
                 </div>
             )}
@@ -245,6 +258,13 @@ export default function MeetingsTab({ settings, userId, removedIntg, onSave, onC
                                 </div>
                             )}
                         </div>
+
+                        <IntegratedCalendars
+                            source="google"
+                            enabled={!!settings.googleIntegration && !!settings.hasGoogleCredentials && !removedIntg}
+                            saved={settings[calendarSettingKeys.google]}
+                            onChange={(selected) => onSave(selected, calendarSettingKeys.google)}
+                        />
                     </div>
                 </div>
             )}

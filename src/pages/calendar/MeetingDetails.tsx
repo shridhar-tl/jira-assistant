@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
 import SafeHtml from '@/display-controls/SafeHtml';
 
@@ -7,7 +7,12 @@ import { parseHTML } from '@utils/helpers';
 import type { MeetingView } from './types';
 
 interface MeetingDetailsProps {
-    eventDetails: MeetingView | null;
+    eventDetails: MeetingView;
+}
+
+interface DetailRowProps {
+    icon: string;
+    children: ReactNode;
 }
 
 function cutText(text: string, length: number): string {
@@ -15,112 +20,89 @@ function cutText(text: string, length: number): string {
     return `${text.substring(0, length)}...`;
 }
 
+function DetailRow({ icon, children }: DetailRowProps) {
+    return (
+        <div className="flex items-start gap-3">
+            <i className={`fa ${icon} fa-fw mt-0.5 text-(--text-tertiary)`} />
+            <div className="min-w-0 flex-1">{children}</div>
+        </div>
+    );
+}
+
 export default function MeetingDetails({ eventDetails }: MeetingDetailsProps) {
     const [showAttendees, setShowAttendees] = useState(false);
     const [showFullDesc, setShowFullDesc] = useState(false);
 
-    if (!eventDetails) return null;
-
-    const descLimit = eventDetails.descrLimit || 350;
-    const descriptionText =
-        eventDetails.description && eventDetails.descriptionFormat === 'html' ? parseHTML(eventDetails.description) : eventDetails.description || '';
-    const hasLongDescription = descriptionText.length > descLimit;
+    const { attendees, descrLimit } = eventDetails;
+    const descriptionText = eventDetails.description && eventDetails.descriptionFormat === 'html' ? parseHTML(eventDetails.description) : eventDetails.description || '';
+    const hasLongDescription = descriptionText.length > descrLimit;
+    const responses = attendees
+        ? [
+              [attendees.yes, 'yes'],
+              [attendees.no, 'no'],
+              [attendees.tentative, 'maybe'],
+              [attendees.awaiting, 'awaiting'],
+          ]
+              .filter(([count]) => count)
+              .map(([count, label]) => `${count} ${label}`)
+              .join(', ')
+        : '';
 
     return (
-        <div className="event-details">
-            <div className="header">
-                <div className="controls" />
-                <div className="title">{cutText(eventDetails.summary, 75)}</div>
-            </div>
-            <div className="body">
-                <div className="detail">
-                    <div className="title">
-                        <i className="fa fa-clock" />
-                    </div>
-                    <div className="info">
-                        <span>{eventDetails.date}</span>
-                        <span className="info">
-                            {eventDetails.startTime} - {eventDetails.endTime} {eventDetails.remaining}
+        <div className="event-details flex flex-col gap-3 text-sm text-(--text-primary)">
+            <DetailRow icon="fa-clock">
+                <div>{eventDetails.date}</div>
+                {eventDetails.time && <div className="text-xs text-(--text-tertiary)">{eventDetails.time}</div>}
+            </DetailRow>
+
+            {eventDetails.location && <DetailRow icon="fa-map-marker">{eventDetails.location}</DetailRow>}
+
+            {eventDetails.videoCall && (
+                <DetailRow icon="fa-video-camera">
+                    <a href={eventDetails.videoCall.url} target="_blank" rel="noopener noreferrer" className="break-all">
+                        Join meeting: {eventDetails.videoCall.name}
+                    </a>
+                </DetailRow>
+            )}
+
+            {attendees && attendees.total > 0 && (
+                <DetailRow icon="fa-users">
+                    <div className="flex cursor-pointer items-center gap-2" onClick={() => setShowAttendees(!showAttendees)}>
+                        <span>
+                            {attendees.total} {attendees.total === 1 ? 'guest' : 'guests'}
                         </span>
+                        {responses && <span className="text-xs text-(--text-tertiary)">{responses}</span>}
+                        <i className={`fa ${showAttendees ? 'fa-angle-up' : 'fa-angle-down'} ml-auto text-(--text-tertiary)`} />
                     </div>
-                </div>
+                    {showAttendees && (
+                        <div className="mt-1.5 flex max-h-48 flex-col gap-1 overflow-y-auto">
+                            {attendees.list.map((attendee, i) => (
+                                <div key={i} className="truncate text-xs">
+                                    {attendee.displayName}
+                                    {attendee.email && <span className="text-(--text-tertiary)"> {attendee.displayName ? `(${attendee.email})` : attendee.email}</span>}
+                                </div>
+                            ))}
+                        </div>
+                    )}
+                </DetailRow>
+            )}
 
-                {eventDetails.location && (
-                    <div className="detail">
-                        <div className="title">
-                            <i className="fa fa-map-marker" />
+            {eventDetails.description && (
+                <DetailRow icon="fa-align-left">
+                    {eventDetails.descriptionFormat === 'html' ? (
+                        <SafeHtml className="meeting-description break-words" html={eventDetails.description} maxLength={showFullDesc ? undefined : descrLimit} />
+                    ) : (
+                        <div className="meeting-description whitespace-pre-wrap break-words">
+                            {showFullDesc ? eventDetails.description : cutText(eventDetails.description, descrLimit)}
                         </div>
-                        <div className="info">{eventDetails.location}</div>
-                    </div>
-                )}
-
-                {eventDetails.videoCall && (
-                    <div className="detail">
-                        <div className="title">
-                            <i className="fa fa-video-camera" />
-                        </div>
-                        <div className="info">
-                            <a href={eventDetails.videoCall.url} target="_blank" rel="noopener noreferrer">
-                                Join meeting: {eventDetails.videoCall.name}
-                            </a>
-                        </div>
-                    </div>
-                )}
-
-                {eventDetails.attendees && (
-                    <div className="detail pointer">
-                        <div className="title">
-                            <i className="fa fa-users" />
-                        </div>
-                        <div className="info" onClick={() => setShowAttendees(!showAttendees)}>
-                            <div className="icon float-end">
-                                <i className={`fa ${showAttendees ? 'fa-angle-up' : 'fa-angle-down'}`} />
-                            </div>
-                            <div>
-                                <span>{eventDetails.attendees.total} guests</span>
-                                <span className="info">
-                                    {eventDetails.attendees.yes > 0 && <span>{eventDetails.attendees.yes} yes,</span>}
-                                    {eventDetails.attendees.no > 0 && <span>{eventDetails.attendees.no} no,</span>}
-                                    {eventDetails.attendees.tentative > 0 && <span> {eventDetails.attendees.tentative} tentative,</span>}
-                                    {eventDetails.attendees.awaiting > 0 && <span> {eventDetails.attendees.awaiting} awaiting</span>}
-                                </span>
-                            </div>
-                        </div>
-                        {showAttendees && eventDetails.attendees.list && (
-                            <div className="attendees">
-                                {eventDetails.attendees.list.map((attendee, i) => (
-                                    <div key={i} className="attendee">
-                                        {attendee.displayName && <span className="name"> {attendee.displayName}</span>}
-                                        {attendee.email && <span className="email"> ({attendee.email})</span>}
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                    </div>
-                )}
-
-                {eventDetails.description && (
-                    <div className="detail">
-                        <div className="title">
-                            <i className="fa fa-align-justify" />
-                        </div>
-                        {eventDetails.descriptionFormat === 'html' ? (
-                            <SafeHtml className="info meeting-description" html={eventDetails.description} maxLength={showFullDesc ? undefined : descLimit} />
-                        ) : (
-                            <div className="info meeting-description whitespace-pre-wrap">
-                                {showFullDesc ? eventDetails.description : cutText(eventDetails.description, descLimit)}
-                            </div>
-                        )}
-                        {hasLongDescription && (
-                            <div style={{ textAlign: 'center' }}>
-                                <span className="link cursor-pointer" onClick={() => setShowFullDesc(!showFullDesc)}>
-                                    {showFullDesc ? 'show less' : 'show all'}
-                                </span>
-                            </div>
-                        )}
-                    </div>
-                )}
-            </div>
+                    )}
+                    {hasLongDescription && (
+                        <span className="link mt-1 inline-block cursor-pointer text-xs" onClick={() => setShowFullDesc(!showFullDesc)}>
+                            {showFullDesc ? 'Show less' : 'Show all'}
+                        </span>
+                    )}
+                </DetailRow>
+            )}
         </div>
     );
 }

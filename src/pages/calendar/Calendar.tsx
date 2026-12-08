@@ -208,7 +208,7 @@ export default function Calendar({
     // Meeting worklog creation
     const createWorklogFromMeeting = useCallback(
         async (meeting: Meeting, ticketNo?: string) => {
-            if (!meeting.start?.dateTime) {
+            if (!meeting.start?.dateTime || meeting.isAllDay) {
                 return;
             }
 
@@ -524,12 +524,14 @@ export default function Calendar({
                 fullView={fullView}
                 zoomIn={zoomIn}
                 isGadget={isGadget}
+                showMeetings={!!settings.showMeetings}
                 suggestionsShown={suggestionsShown}
                 onToggleSuggestions={canToggleSuggestions ? toggleSuggestions : undefined}
                 onToggleDisplayHours={() => setFullView(!fullView)}
                 onToggleZoom={() => setZoomIn(!zoomIn)}
                 onUploadAll={handleUploadAll}
                 onRefresh={reloadCalendar}
+                onCalendarsChange={refreshEvents}
                 onSettings={() => setShowSettingsPopup(true)}
                 injectedComponents={!isGadget && components}
             />
@@ -544,6 +546,8 @@ export default function Calendar({
             isGadget,
             handleUploadAll,
             reloadCalendar,
+            refreshEvents,
+            settings.showMeetings,
             suggestionsShown,
             canToggleSuggestions,
             toggleSuggestions,
@@ -686,10 +690,8 @@ export default function Calendar({
             {mergeConfirmation}
 
             {showMeetingDetails && currentMeetingItem && (
-                <Modal isOpen onClose={hideMeetingDetails} title="Meeting details" size="md">
-                    <div className="p-4">
-                        <MeetingDetails eventDetails={currentMeetingItem} />
-                    </div>
+                <Modal isOpen onClose={hideMeetingDetails} title={currentMeetingItem.summary || 'Meeting details'} size="md">
+                    <MeetingDetails eventDetails={currentMeetingItem} />
                 </Modal>
             )}
         </div>

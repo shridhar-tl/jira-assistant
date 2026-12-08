@@ -58,6 +58,10 @@ export interface SessionUser {
     endOfDayDisp?: string;
     hasGoogleCredentials?: boolean;
     hasOutlookCredentials?: boolean;
+    googleIntegration?: boolean;
+    outlookIntegration?: boolean;
+    googleCalendars?: string[];
+    outlookCalendars?: string[];
     projects?: any[];
     projectColors?: Record<string, string>;
     epicNameField?: { id: string; name?: string };
@@ -578,7 +582,7 @@ export interface Meeting {
     htmlLink?: string;
     webLink?: string;
     location?: string | { displayName: string };
-    source?: 'google' | 'outlook';
+    source?: MeetingSource;
     start?: MeetingDateTime;
     end?: MeetingDateTime;
     isAllDay?: boolean;
@@ -619,10 +623,13 @@ export interface MeetingCalendarEntry {
     url?: string;
     entryType: 2;
     sourceObject: Meeting;
-    source: 'google' | 'outlook';
+    source: MeetingSource;
     editable: false;
     allDay: boolean;
+    color?: string;
 }
+
+export type MeetingSource = 'google' | 'outlook';
 
 export type CalendarShowAs = 'oof' | 'busy' | 'tentative' | 'free';
 
@@ -635,6 +642,8 @@ export interface CalendarPerson {
 export interface CalendarInfo {
     id: string;
     name: string;
+    color?: string;
+    isDefault?: boolean;
 }
 
 export interface CalendarLeaveEvent {

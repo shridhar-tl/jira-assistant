@@ -75,11 +75,7 @@ export interface MeetingView {
     descriptionFormat: 'html' | 'text';
     descrLimit: number;
     date: string;
-    startTime: string;
-    endTime?: string;
-    remaining?: string;
-    creator?: any;
-    organizer?: string;
+    time?: string;
     attendees?: {
         total: number;
         yes: number;
