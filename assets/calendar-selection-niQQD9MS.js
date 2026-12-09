@@ -1,0 +1,1 @@
+var e={google:`googleCalendars`,outlook:`outlookCalendars`};function t(e,t){return t??e.filter(e=>e.isDefault).map(e=>e.id)}export{t as n,e as t};

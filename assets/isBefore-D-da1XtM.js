@@ -1,0 +1,1 @@
+import{O as e}from"./export-format-wf6dN14s.js";function t(t,n){return+e(t)>+e(n)}function n(t,n){return+e(t)<+e(n)}export{t as n,n as t};
