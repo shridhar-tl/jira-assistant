@@ -1,21 +1,31 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 
 import { Column, ScrollableTable, TBody, THead, type TableColumnLayout } from '@components';
 
-import { usePivotConfig, useReportData } from '../../../store/pivot-config';
+import { updateColumnWidths } from '../../../store/pivot-config';
+import { usePivotStore, usePivotStoreApi } from '../../../store/pivot-store';
 import type { ReportCell } from '../../../types';
 
 import { getHeaderColumnIds } from './header-column-ids';
 import './GroupTable.css';
 
-function saveColumnWidths({ widths }: TableColumnLayout) {
-    usePivotConfig.setState({ columnWidths: widths });
+interface GroupTableProps {
+    onColumnWidthsChange?: (columnWidths?: Record<string, number>) => void;
 }
 
-export default function GroupTable() {
-    const reportName = usePivotConfig(({ queryName }) => queryName);
-    const columnWidths = usePivotConfig(({ columnWidths }) => columnWidths);
-    const reportData = useReportData(({ reportData }) => reportData);
+export default function GroupTable({ onColumnWidthsChange }: GroupTableProps) {
+    const store = usePivotStoreApi();
+    const reportName = usePivotStore(({ definition }) => definition.queryName);
+    const columnWidths = usePivotStore(({ definition }) => definition.columnWidths);
+    const reportData = usePivotStore(({ reportData }) => reportData);
+
+    const saveColumnWidths = useCallback(
+        ({ widths }: TableColumnLayout) => {
+            updateColumnWidths(store, widths);
+            onColumnWidthsChange?.(widths);
+        },
+        [store, onColumnWidthsChange],
+    );
 
     const header = reportData?.header;
     const headerColumnIds = useMemo(() => (header ? getHeaderColumnIds(header) : undefined), [header]);

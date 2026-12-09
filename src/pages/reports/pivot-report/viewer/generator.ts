@@ -1,6 +1,7 @@
-import { getIssueSearchJql, usePivotConfig, useReportData } from '../store/pivot-config';
+import { getIssueSearchJql } from '../store/pivot-config';
+import { getDefinition, getPivotState, setReportOutput, type PivotStore } from '../store/pivot-store';
 import { syncReportParameters } from '../store/report-parameters';
-import type { ReportData, ReportParameterDefinition } from '../types';
+import type { PivotFieldConfig, ReportData, ReportParameterDefinition, ReportParameters } from '../types';
 import { mergeParameterDefinitions, resolveJqlParameters } from '../utils/jql-parameters';
 import { sprintsParameterKey } from '../utils/sprints-parameter';
 
@@ -12,53 +13,62 @@ import { generateRowGroupBody, processRowField } from './row-utils';
 const noSprintsAvailableMessage =
     'None of the selected sprints are available in the chosen agile boards. Select different sprints to pull the issues from Jira';
 
-let latestRunId = 0;
+const latestRunIds = new WeakMap<PivotStore, number>();
 
-export function cancelReportGeneration() {
-    latestRunId++;
+function startNewRun(store: PivotStore) {
+    const runId = (latestRunIds.get(store) ?? 0) + 1;
+    latestRunIds.set(store, runId);
+
+    return runId;
 }
 
-export async function generateReport() {
-    const scope = isReportDefinitionValid();
-    if (!scope) {
+export function cancelReportGeneration(store: PivotStore) {
+    startNewRun(store);
+}
+
+export async function generateReport(store: PivotStore) {
+    const runId = startNewRun(store);
+    const isStale = () => runId !== latestRunIds.get(store);
+
+    const resolved = await resolveParameters(store, isStale);
+    if (!resolved) {
         return;
     }
 
-    const runId = ++latestRunId;
-    const isStale = () => runId !== latestRunId;
-
-    const parameters = await collectReportParameters(scope.parameters);
-    if (isStale() || !parameters || !validateReportParameters(parameters)) {
+    const { scope, hasMissingValues } = resolved;
+    if (hasMissingValues) {
+        setReportOutput(store, { showParameters: true });
         return;
     }
 
-    useReportData.setState({ reportErrors: undefined, isFetching: true });
+    store.setState({ reportErrors: undefined, isFetching: true });
 
     try {
-        const jql = await getIssueSearchJql();
+        const jql = await getIssueSearchJql(store);
         if (isStale()) {
             return;
         }
         if (jql === undefined) {
-            useReportData.setState({ reportErrors: [noSprintsAvailableMessage], isFetching: false, showParameters: false }, true);
+            setReportOutput(store, { reportErrors: [noSprintsAvailableMessage] });
             return;
         }
 
-        const issues = await fetchData(jql, scope);
+        const issues = await fetchData(jql, getDefinition(store).fields, scope);
         if (isStale()) {
             return;
         }
 
+        const { definition, parameters } = getPivotState(store);
         const reportData: ReportData = {
-            header: new Array(getMaxDepth()).fill(null).map(() => []),
+            header: new Array(getMaxDepth(definition.fields)).fill(null).map(() => []),
             body: [],
             footer: [],
         };
 
-        generateFieldHeaders(reportData, issues);
+        generateFieldHeaders(reportData, issues, definition.fields, parameters);
         generateRowGroupBody(reportData, issues);
 
-        useReportData.setState({ reportData, isFetching: false, showParameters: false }, true);
+        setReportOutput(store, { reportData });
     } catch (err: any) {
         if (isStale()) {
             return;
@@ -70,20 +80,19 @@ export async function generateReport() {
         }
 
         console.error('Error generating pivot report:- ', err);
-        useReportData.setState({ reportErrors, isFetching: false, showParameters: false }, true);
+        setReportOutput(store, { reportErrors });
     }
 }
 
-function generateFieldHeaders(reportData: ReportData, issues: any[]) {
-    const { fields } = usePivotConfig.getState();
+function generateFieldHeaders(reportData: ReportData, issues: any[], fields: PivotFieldConfig[], parameters: ReportParameters) {
     const rowSpan = reportData.header.length;
 
     let prevRow: any;
     fields.forEach((field) => {
         if (field.colGroup) {
-            processColumns([field], reportData, issues);
+            processColumns([field], { header: reportData.header, parameters }, issues);
         } else {
-            prevRow = processRowField(field, prevRow, reportData, rowSpan);
+            prevRow = processRowField(field, prevRow, reportData, rowSpan, parameters);
         }
     });
 
@@ -95,8 +104,8 @@ type ParameterDefinitions = Record<string, ReportParameterDefinition>;
 /**
  * Parameters of the data source are listed ahead of the parameters used within the fields
  */
-async function collectReportParameters({ [sprintsParameterKey]: sprints, ...fieldParameters }: ParameterDefinitions) {
-    const { jql } = usePivotConfig.getState();
+async function collectReportParameters(store: PivotStore, { [sprintsParameterKey]: sprints, ...fieldParameters }: ParameterDefinitions) {
+    const { jql } = getDefinition(store);
     const { parameters: jqlParameters, errors } = await resolveJqlParameters(jql?.trim() || '');
     const parameters: ParameterDefinitions = sprints ? { [sprintsParameterKey]: sprints } : {};
 
@@ -104,19 +113,32 @@ async function collectReportParameters({ [sprintsParameterKey]: sprints, ...fiel
     mergeParameterDefinitions(parameters, fieldParameters, errors);
 
     if (errors.length) {
-        useReportData.setState({ reportErrors: errors, isFetching: false, showParameters: false }, true);
+        setReportOutput(store, { reportErrors: errors });
         return;
     }
 
     return parameters;
 }
 
-function validateReportParameters(parameters: ParameterDefinitions) {
-    const hasMissingValues = syncReportParameters(parameters);
+/**
+ * Lists the parameters of the report along with their values, without pulling the issues from Jira
+ */
+export async function loadReportParameters(store: PivotStore) {
+    const runId = startNewRun(store);
 
-    if (hasMissingValues) {
-        useReportData.setState({ showParameters: true, isFetching: false }, true);
+    await resolveParameters(store, () => runId !== latestRunIds.get(store));
+}
+
+async function resolveParameters(store: PivotStore, isStale: () => boolean) {
+    const scope = isReportDefinitionValid(store);
+    if (!scope) {
+        return;
     }
 
-    return !hasMissingValues;
+    const parameterDefinitions = await collectReportParameters(store, scope.parameters);
+    if (isStale() || !parameterDefinitions) {
+        return;
+    }
+
+    return { scope, hasMissingValues: syncReportParameters(store, parameterDefinitions) };
 }

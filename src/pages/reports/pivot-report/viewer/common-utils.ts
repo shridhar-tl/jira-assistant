@@ -28,9 +28,9 @@ export const noValueText = '(None)';
 
 const aggregatedValueTypes: Record<string, string> = { count: 'number', merge: 'string' };
 
-export async function fetchData(jql: string, scope: FetchDataScope) {
+export async function fetchData(jql: string, reportFields: PivotFieldConfig[], scope: FetchDataScope) {
     const derivedKeys = new Set<string>(scope.derivedKeys);
-    const fields = getQueryFields(scope.fields, derivedKeys);
+    const fields = getQueryFields(reportFields, scope.fields, derivedKeys);
 
     const { $jira } = inject('JiraService');
     const result: SearchResultIssue[] = await $jira.searchTickets(jql, fields);

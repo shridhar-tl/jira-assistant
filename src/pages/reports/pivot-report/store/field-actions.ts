@@ -1,37 +1,30 @@
 import type { PivotFieldConfig } from '../types';
 
-import { getGroupItem, usePivotConfig, useSelectedItemConfig } from './pivot-config';
+import { getGroupItem } from './pivot-config';
+import { getDefinition, selectItem, updateDefinition, type PivotStore } from './pivot-store';
 
-export function addField({ item }: { item: PivotFieldConfig }, { index }: { index: number }) {
-    const newRow = getGroupItem(item);
+export function addField(store: PivotStore, item: PivotFieldConfig, index: number) {
+    const fields = [...getDefinition(store).fields];
+    fields.splice(index, 0, getGroupItem(item) as PivotFieldConfig);
 
-    usePivotConfig.setState(({ fields }) => {
-        fields = [...fields];
-        fields.splice(index, 0, newRow as PivotFieldConfig);
-
-        return { fields };
-    });
+    updateDefinition(store, { fields });
 }
 
-export function removeField(index: number) {
-    usePivotConfig.setState(({ fields }) => {
-        fields = [...fields];
-        fields.splice(index, 1);
+export function removeField(store: PivotStore, index: number) {
+    const fields = [...getDefinition(store).fields];
+    fields.splice(index, 1);
 
-        return { fields };
-    });
-    useSelectedItemConfig.setState({ itemPath: null });
+    updateDefinition(store, { fields });
+    selectItem(store);
 }
 
-export function updateField(row: PivotFieldConfig, index: number) {
-    usePivotConfig.setState(({ fields }) => {
-        fields = [...fields];
-        fields[index] = row;
+export function updateField(store: PivotStore, row: PivotFieldConfig, index: number) {
+    const fields = [...getDefinition(store).fields];
+    fields[index] = row;
 
-        return { fields };
-    });
+    updateDefinition(store, { fields });
 }
 
-export function setFields(fields: PivotFieldConfig[]) {
-    usePivotConfig.setState({ fields });
+export function setFields(store: PivotStore, fields: PivotFieldConfig[]) {
+    updateDefinition(store, { fields });
 }

@@ -11,13 +11,20 @@ import ReportSelectList from '@components/ReportSelectList';
 import EditorBody from './editor/body';
 import EditorControls from './editor/controls';
 import SaveReportPrompt from './editor/SaveReportPrompt';
-import { usePivotConfig, useReportData } from './store/pivot-config';
-import { useReportParameters } from './store/report-parameters';
-import { openSaveDialog } from './store/save-dialog';
+import { openSaveDialog, PivotStoreProvider, toggleParameters, usePivotStore, usePivotStoreApi } from './store/pivot-store';
 import { getReportsHomePath, loadReport } from './utils/common';
 import { generateReport } from './viewer/generator';
 
 export default function PivotReport() {
+    return (
+        <PivotStoreProvider>
+            <PivotReportPage />
+        </PivotStoreProvider>
+    );
+}
+
+function PivotReportPage() {
+    const store = usePivotStoreApi();
     const { reportId, sampleId, userId = '' } = useParams<{ reportId?: string; sampleId?: string; userId?: string }>();
     const { state: navigationState } = useLocation();
     const navigate = useNavigate();
@@ -36,14 +43,16 @@ export default function PivotReport() {
     }
 
     useLayoutEffect(() => {
-        loadReport({ reportId, sampleId });
-    }, [reportId, sampleId]);
+        loadReport(store, { reportId, sampleId });
+    }, [store, reportId, sampleId]);
 
-    const reportName = usePivotConfig(({ queryName }) => queryName);
-    const isSample = usePivotConfig(({ id, sampleId }) => !id && !!sampleId);
-    const hasParams = useReportParameters(({ parameters }) => Object.keys(parameters).length > 0);
+    const reportName = usePivotStore(({ definition }) => definition.queryName);
+    const isSample = usePivotStore(({ definition: { id, sampleId } }) => !id && !!sampleId);
+    const hasParams = usePivotStore(({ parameters }) => Object.keys(parameters).length > 0);
     const reportsHomePath = getReportsHomePath(userId);
     const goToReportsHome = useCallback(() => navigate(reportsHomePath), [navigate, reportsHomePath]);
+    const refreshReport = useCallback(() => generateReport(store), [store]);
+    const showSaveDialog = useCallback(() => openSaveDialog(store), [store]);
 
     const gadgetHook = useBaseGadget(
         { isGadget: false },
@@ -61,7 +70,7 @@ export default function PivotReport() {
                 <Button
                     layout="plain"
                     leftIcon={<i className="fa fa-list-check" />}
-                    onClick={toggleParameters}
+                    onClick={() => toggleParameters(store)}
                     title="Show report parameters"
                     size="sm"
                 />
@@ -73,9 +82,9 @@ export default function PivotReport() {
     return (
         <div className="flex h-[calc(100vh-3rem)]">
             <div className="flex-1 min-w-0">
-                <GadgetContainer isGadget={false} gadgetHook={gadgetHook} customActions={customActions} refreshData={generateReport}>
+                <GadgetContainer isGadget={false} gadgetHook={gadgetHook} customActions={customActions} refreshData={refreshReport}>
                     <div className="flex h-full min-h-0 flex-col">
-                        {isSample && <SampleReportBanner title={reportName} onSave={openSaveDialog} onBack={goToReportsHome} />}
+                        {isSample && <SampleReportBanner title={reportName} onSave={showSaveDialog} onBack={goToReportsHome} />}
                         <div className="min-h-0 flex-1">
                             <EditorBody />
                         </div>
@@ -96,8 +105,4 @@ export default function PivotReport() {
 
 interface SavedReportNavigation {
     keepEditing?: boolean;
-}
-
-function toggleParameters() {
-    useReportData.setState(({ showParameters }) => ({ showParameters: !showParameters }));
 }

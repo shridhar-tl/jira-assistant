@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { DateRangePicker, Dropdown, SelectButton, TextInput } from '@components';
 import type { ComponentEvent } from '@components';
 
-import { updateItemByPath, useSelectedItemConfig } from '../../../../store/pivot-config';
+import { useUpdateSelectedItem } from '../../../../store/pivot-config';
 import { fromPickerValue, toPickerValue } from '../../../../utils/date-range';
 import { useFieldsList } from '../../../../utils/fields';
 import PropertyRow from '../PropertyRow';
@@ -28,7 +28,7 @@ interface DateRangeFieldOptionsProps {
 }
 
 export default function DateRangeFieldOptions({ item, isRow }: DateRangeFieldOptionsProps) {
-    const { itemPath } = useSelectedItemConfig();
+    const updateItem = useUpdateSelectedItem();
     const fields = useFieldsList(({ fields }) => fields);
     const dateFields = useMemo(
         () =>
@@ -44,7 +44,7 @@ export default function DateRangeFieldOptions({ item, isRow }: DateRangeFieldOpt
     );
 
     const handleFieldChange = (field: string, value: unknown) => {
-        updateItemByPath({ ...item, [field]: value }, null, { args: { itemPath, isRow } });
+        updateItem({ ...item, [field]: value });
     };
 
     const isParameter = item.dateRangeParameter !== undefined;
@@ -53,7 +53,7 @@ export default function DateRangeFieldOptions({ item, isRow }: DateRangeFieldOpt
         const { dateRangeParameter: _, ...rest } = item;
         const updated = source === 'parameter' ? { ...rest, dateRangeParameter: defaultParameterName } : rest;
 
-        updateItemByPath(updated, null, { args: { itemPath, isRow } });
+        updateItem(updated);
     };
 
     return (

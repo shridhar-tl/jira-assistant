@@ -8,6 +8,7 @@ import { BlockLoading, Button } from '@components';
 
 import { gadgetList, type GadgetInfo } from '../../../gadgets/gadget-list';
 import { builderReportType } from '../../reports/report-builder/report-store';
+import { getGadgetIdentity } from '../gadget-registry';
 
 interface AddGadgetProps {
     show: boolean;
@@ -27,6 +28,16 @@ interface SavedReportListItem {
 }
 
 function toReportGadget(r: SavedReportListItem): GadgetInfo {
+    if (r.reportType === 'pivot') {
+        return {
+            id: `PR:${r.id}:${r.queryName}`,
+            icon: 'fa-table-cells',
+            name: r.queryName,
+            isOld: false,
+            details: 'Pivot report built by you. Its parameters can be changed from the gadget.',
+        };
+    }
+
     if (r.reportType === builderReportType) {
         return {
             id: `RB:${r.id}:${r.queryName}`,
@@ -54,7 +65,7 @@ async function loadGadgetList(): Promise<GadgetInfo[]> {
     const { $report } = inject('ReportService');
 
     try {
-        const reports = ((await $report.getReportsList()) as SavedReportListItem[]).filter((r) => r.reportType !== 'pivot');
+        const reports = (await $report.getReportsList()) as SavedReportListItem[];
         return [...gadgetList, ...reports.map(toReportGadget)];
     } catch {
         return gadgetList;
@@ -110,7 +121,8 @@ interface GadgetItemProps {
 }
 
 function GadgetItem({ gadget, addedGadgets, addGadget, removeGadget }: GadgetItemProps) {
-    const added = addedGadgets.some((w: any) => w.name === gadget.id);
+    const identity = getGadgetIdentity(gadget.id);
+    const added = addedGadgets.some((w: any) => getGadgetIdentity(w.name) === identity);
 
     const handleAdd = () => addGadget(gadget.id);
     const handleRemove = () => removeGadget(gadget.id);

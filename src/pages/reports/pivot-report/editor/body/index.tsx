@@ -1,16 +1,24 @@
-import { useReportData } from '../../store/pivot-config';
+import { usePivotStore } from '../../store/pivot-store';
+import type { ReportParameters as ReportParameterMap } from '../../types';
 
 import GroupTable from './group-table';
 import ReportParameters from './parameters/ReportParameters';
+import ReportErrorsSummary from './ReportErrorsSummary';
 import ReportInfo from './ReportInfo';
 
-export default function EditorBody() {
-    const hasReportData = useReportData(({ reportData }) => !!reportData);
-    const hasNoRows = useReportData(({ reportData }) => !!reportData && !reportData.body.length);
-    const reportErrors = useReportData(({ reportErrors }) => reportErrors);
-    const isFetching = useReportData(({ isFetching }) => isFetching);
-    const isLoadingReport = useReportData(({ isLoadingReport }) => !!isLoadingReport);
-    const showParameters = useReportData(({ showParameters }) => showParameters);
+interface EditorBodyProps {
+    hideReportInfo?: boolean;
+    onColumnWidthsChange?: (columnWidths?: Record<string, number>) => void;
+    onParametersSubmit?: (parameters: ReportParameterMap) => void;
+}
+
+export default function EditorBody({ hideReportInfo, onColumnWidthsChange, onParametersSubmit }: EditorBodyProps) {
+    const hasReportData = usePivotStore(({ reportData }) => !!reportData);
+    const hasNoRows = usePivotStore(({ reportData }) => !!reportData && !reportData.body.length);
+    const reportErrors = usePivotStore(({ reportErrors }) => reportErrors);
+    const isFetching = usePivotStore(({ isFetching }) => isFetching);
+    const isLoadingReport = usePivotStore(({ isLoadingReport }) => isLoadingReport);
+    const showParameters = usePivotStore(({ showParameters }) => showParameters);
 
     if (isFetching) {
         return (
@@ -37,10 +45,10 @@ export default function EditorBody() {
     return (
         <div className="flex h-full min-h-0 flex-col">
             {reportErrors && <ReportErrorsSummary errors={reportErrors} />}
-            {showParameters && <ReportParameters />}
+            {showParameters && <ReportParameters onSubmit={onParametersSubmit} />}
             {hasNoRows && !showParameters && <NoIssuesFound />}
-            {hasReportData && !hasNoRows && <GroupTable />}
-            {!hasReportData && !showParameters && <ReportInfo />}
+            {hasReportData && !hasNoRows && <GroupTable onColumnWidthsChange={onColumnWidthsChange} />}
+            {!hasReportData && !showParameters && !hideReportInfo && <ReportInfo />}
         </div>
     );
 }
@@ -54,31 +62,6 @@ function NoIssuesFound() {
                 None of the issues pulled from Jira matched the report definition. Verify the JQL, the selected sprints and the filters used
                 in the fields.
             </span>
-        </div>
-    );
-}
-
-interface ReportErrorsSummaryProps {
-    errors: string[];
-}
-
-function ReportErrorsSummary({ errors }: ReportErrorsSummaryProps) {
-    return (
-        <div className="m-3 rounded-lg border border-(--color-error) bg-(--bg-secondary) p-4 sm:m-4" role="alert">
-            <div className="flex items-start gap-3">
-                <span className="fa fa-circle-exclamation mt-0.5 text-(--color-error)" />
-                <div className="min-w-0 flex-1">
-                    <h2 className="text-sm font-semibold text-(--text-primary)">Unable to generate the report</h2>
-                    <p className="mt-1 text-xs text-(--text-secondary)">Fix the following in the report definition and try again.</p>
-                    <ul className="mt-2 list-disc space-y-1 pl-4 text-sm text-(--text-primary)">
-                        {errors.map((e, i) => (
-                            <li key={i} className="whitespace-pre-wrap break-words">
-                                {e}
-                            </li>
-                        ))}
-                    </ul>
-                </div>
-            </div>
         </div>
     );
 }

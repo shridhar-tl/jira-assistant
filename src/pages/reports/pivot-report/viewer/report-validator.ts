@@ -1,17 +1,17 @@
 import { getSelectedBoardIds } from '@components/shared/sprint-selector';
 
 import { validateFilterText } from '../editor/controls/config/filter-options/validators';
-import { usePivotConfig, useReportData } from '../store/pivot-config';
+import { getDefinition, setReportOutput, type PivotStore } from '../store/pivot-store';
 import { sprintDataSource, type JiraField, type PivotFieldConfig, type ReportParameterDefinition } from '../types';
 import { isFieldUnavailable, isFilterFieldUnavailable } from '../utils/field-references';
-import { useFieldsList } from '../utils/fields';
+import { fieldsListStore } from '../utils/fields';
 import { mergeParameterDefinitions, validateParameterName } from '../utils/jql-parameters';
 import { getSprintsParameterDefinition, sprintsParameterKey } from '../utils/sprints-parameter';
 
-export function isReportDefinitionValid() {
-    const { jql, fields, dataSourceType, sprintBoards, sprintSelection, sprintsParameter } = usePivotConfig.getState();
+export function isReportDefinitionValid(store: PivotStore) {
+    const { jql, fields, dataSourceType, sprintBoards, sprintSelection, sprintsParameter } = getDefinition(store);
     const reportErrors: string[] = [];
-    const { fieldsMap } = useFieldsList.getState();
+    const { fieldsMap } = fieldsListStore.getState(true);
     const scope: ValidationScope = {
         fieldsMap,
         fields: {},
@@ -41,7 +41,7 @@ export function isReportDefinitionValid() {
         return scope;
     }
 
-    useReportData.setState({ reportErrors, isFetching: false, showParameters: false }, true);
+    setReportOutput(store, { reportErrors });
 }
 
 function validateField(field: any, index: number, depth: number, reportErrors: string[], scope: any) {

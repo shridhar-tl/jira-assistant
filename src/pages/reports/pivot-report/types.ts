@@ -154,3 +154,8 @@ export interface ReportData {
     body: ReportCell[][];
     footer: ReportCell[][];
 }
+
+export interface ColumnBuildContext {
+    header: ReportCell[][];
+    parameters: ReportParameters;
+}

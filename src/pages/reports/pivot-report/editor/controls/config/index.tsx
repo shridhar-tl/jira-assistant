@@ -1,7 +1,10 @@
+import { useCallback } from 'react';
+
 import { Sortable } from '@controls';
 
 import { addField, setFields } from '../../../store/field-actions';
-import { usePivotConfig } from '../../../store/pivot-config';
+import { usePivotStore, usePivotStoreApi } from '../../../store/pivot-store';
+import type { PivotFieldConfig } from '../../../types';
 
 import ColConfigItem from './ColItem';
 import RowConfigItem from './RowItem';
@@ -27,7 +30,13 @@ export default function PivotConfig() {
 }
 
 function FieldsConfig() {
-    const fields = usePivotConfig(({ fields }) => fields);
+    const store = usePivotStoreApi();
+    const fields = usePivotStore(({ definition }) => definition.fields);
+    const handleDrop = useCallback(
+        ({ item }: { item: PivotFieldConfig }, { index }: { index: number }) => addField(store, item, index),
+        [store],
+    );
+    const handleChange = useCallback((items: PivotFieldConfig[]) => setFields(store, items), [store]);
 
     return (
         <div>
@@ -41,8 +50,8 @@ function FieldsConfig() {
                 items={fields}
                 accept={accept}
                 itemType="row-group"
-                onDrop={addField}
-                onChange={setFields}
+                onDrop={handleDrop}
+                onChange={handleChange}
             >
                 {(item: any, index: number, { draggable }: any) =>
                     item.colGroup ? (

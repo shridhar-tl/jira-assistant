@@ -1,7 +1,7 @@
 import { Checkbox, Dropdown } from '@components';
 import type { ComponentEvent } from '@components';
 
-import { updateItemByPath, useSelectedItemConfig } from '../../../../store/pivot-config';
+import { useUpdateSelectedItem } from '../../../../store/pivot-config';
 import { canAllowDistinct, getFunctionsByType } from '../../../../utils/format-functions';
 import { getFieldType } from '../../../../viewer/common-utils';
 import PropertyRow from '../PropertyRow';
@@ -17,7 +17,7 @@ interface DefaultOptionsProps {
 const functionHelpText = 'How the values of the issues falling in the group are combined to be displayed in a cell.';
 
 export default function DisplayOption({ item, isGrouped, isRow }: DefaultOptionsProps) {
-    const { itemPath } = useSelectedItemConfig();
+    const updateItem = useUpdateSelectedItem();
     const fieldType = getFieldType(item);
     const functions = !isGrouped && getFunctionsByType(fieldType, isRow);
     const allowDistinct = !isGrouped && canAllowDistinct(item.agrFunc);
@@ -25,7 +25,7 @@ export default function DisplayOption({ item, isGrouped, isRow }: DefaultOptions
     const formatting = typeFormatMap[fieldType || ''];
 
     const handleFieldChange = (field: string, value: unknown) => {
-        updateItemByPath({ ...item, [field]: value }, null, { args: { itemPath, isRow } });
+        updateItem({ ...item, [field]: value });
     };
 
     return (

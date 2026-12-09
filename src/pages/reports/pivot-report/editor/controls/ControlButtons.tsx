@@ -4,8 +4,7 @@ import { useNavigate } from 'react-router';
 
 import { Button } from '@components';
 
-import { usePivotConfig } from '../../store/pivot-config';
-import { openSaveDialog } from '../../store/save-dialog';
+import { getDefinition, openSaveDialog, usePivotStoreApi } from '../../store/pivot-store';
 import { deleteReport, getReportsHomePath, saveReport } from '../../utils/common';
 import { generateReport } from '../../viewer/generator';
 
@@ -15,26 +14,29 @@ interface ControlButtonsProps {
 
 export default function ControlButtons({ reportId }: ControlButtonsProps) {
     const navigate = useNavigate();
+    const store = usePivotStoreApi();
+    const generate = useCallback(() => generateReport(store), [store]);
+    const showSaveDialog = useCallback(() => openSaveDialog(store), [store]);
 
     const saveReportHandler = useCallback(async () => {
         if (reportId) {
-            await saveReport();
+            await saveReport(store);
         } else {
-            openSaveDialog();
+            openSaveDialog(store);
         }
-    }, [reportId]);
+    }, [store, reportId]);
 
     const deleteCurrentReport = useCallback(async () => {
-        const { id, queryName, createdBy } = usePivotConfig.getState();
+        const { id, queryName, createdBy } = getDefinition(store);
 
         if (id && (await deleteReport(id, queryName)) && createdBy) {
             navigate(getReportsHomePath(createdBy));
         }
-    }, [navigate]);
+    }, [store, navigate]);
 
     return (
         <div className="flex items-center gap-1">
-            <Button layout="plain" leftIcon={<span className="fa fa-play" />} onClick={generateReport} title="Generate the report" />
+            <Button layout="plain" leftIcon={<span className="fa fa-play" />} onClick={generate} title="Generate the report" />
             {!!reportId && (
                 <Button
                     layout="plain"
@@ -46,7 +48,7 @@ export default function ControlButtons({ reportId }: ControlButtonsProps) {
             )}
             <Button layout="plain" leftIcon={<span className="fa fa-save" />} onClick={saveReportHandler} title="Save this report" />
             {!!reportId && (
-                <Button layout="plain" leftIcon={<span className="fa fa-copy" />} onClick={openSaveDialog} title="Rename report or save as new report" />
+                <Button layout="plain" leftIcon={<span className="fa fa-copy" />} onClick={showSaveDialog} title="Rename report or save as new report" />
             )}
         </div>
     );

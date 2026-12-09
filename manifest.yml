@@ -93,6 +93,13 @@ modules:
       resource: main
       edit:
         resource: main
+    - key: ja-pivot-report
+      title: Pivot Report
+      description: Shows a pivot report built in Jira Assistant, with its rows and columns grouped by the fields of the issues
+      thumbnail: https://app.jiraassistant.com/assets/icon_48.png
+      resource: main
+      edit:
+        resource: main
   jira:issueGlance:
     - key: ja-issue-glance
       title: Worklog timer

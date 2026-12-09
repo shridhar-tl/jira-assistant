@@ -1,4 +1,5 @@
 import { GadgetTitle } from '@/gadgets/constants';
+import PivotReportGadgetLoader from '@/gadgets/PivotReportGadgetLoader';
 import ReportBuilderGadgetLoader from '@/gadgets/ReportBuilderGadgetLoader';
 
 import {
@@ -19,6 +20,13 @@ import {
 interface GadgetComponentInfo {
     Component: React.ComponentType<any>;
     props?: Record<string, any>;
+}
+
+/**
+ * Report gadgets are named as type:reportId:reportName, so a gadget stays the same when its report is renamed
+ */
+export function getGadgetIdentity(gadgetName: string): string {
+    return gadgetName.split(':', 2).join(':');
 }
 
 export function getGadgetComponent(gadgetName: string, opts: string[] = []): GadgetComponentInfo | null {
@@ -65,6 +73,10 @@ export function getGadgetComponent(gadgetName: string, opts: string[] = []): Gad
         RB: () => ({
             Component: ReportBuilderGadgetLoader,
             props: { reportId: opts[0], title: opts[1] || 'Report' },
+        }),
+        PR: () => ({
+            Component: PivotReportGadgetLoader,
+            props: { reportId: opts[0], title: opts[1] || 'Pivot report' },
         }),
         AR: () => ({
             Component: BaseGadgetUnavailable,
