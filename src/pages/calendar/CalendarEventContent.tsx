@@ -95,7 +95,7 @@ export default function CalendarEventContent({
             onContextMenu(e, m, 2);
         };
 
-        if (!hasWorklog) {
+        if (!hasWorklog && !m.isAllDay) {
             leftIcon = (
                 <i
                     className="fa fa-clock float-start"

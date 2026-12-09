@@ -1,10 +1,18 @@
 import { useCallback, useState } from 'react';
 
+import { isSameDay } from 'date-fns';
+
 import { useService } from '@/services/injector';
 
 import type { Meeting } from '@types';
 
 import type { MeetingView } from '../types';
+
+type MeetingAttendee = NonNullable<Meeting['attendees']>[number];
+
+function getVideoCall(url?: string): MeetingView['videoCall'] {
+    return url ? { url, name: url.substring(url.lastIndexOf('/') + 1) } : undefined;
+}
 
 export function useMeetingDetails() {
     const [showMeetingDetails, setShowMeetingDetails] = useState(false);
@@ -13,82 +21,44 @@ export function useMeetingDetails() {
 
     const showMeetingDetailsPopup = useCallback(
         (meeting: Meeting) => {
-            const source = meeting.source || 'outlook';
-            let meetingView: MeetingView;
+            const isGoogle = meeting.source === 'google';
+            const allDay = meeting.isAllDay;
+            const start = meeting.start ? new Date(meeting.start.dateTime) : new Date();
+            const endTime = meeting.end ? new Date(meeting.end.dateTime) : start;
+            // All-day events end at the next midnight
+            const end = allDay && endTime > start ? new Date(endTime.getTime() - 1) : endTime;
+            const sameDay = isSameDay(start, end);
+            const formatDateTime = (value: Date) => `${$userutils.formatDate(value)} ${$userutils.formatTime(value)}`;
+            const { date, time } = allDay
+                ? { date: sameDay ? $userutils.formatDate(start) : `${$userutils.formatDate(start)} - ${$userutils.formatDate(end)}`, time: 'All day' }
+                : sameDay
+                  ? { date: $userutils.formatDate(start), time: `${$userutils.formatTime(start)} - ${$userutils.formatTime(end)}` }
+                  : { date: `${formatDateTime(start)} - ${formatDateTime(end)}`, time: undefined };
+            const response = (a: MeetingAttendee) => (isGoogle ? a.responseStatus : a.status?.response);
+            const countOf = (status: string) => meeting.attendees?.filter((a) => response(a) === status).length ?? 0;
 
-            if (source === 'google') {
-                meetingView = {
-                    summary: meeting.summary || '',
-                    htmlLink: meeting.htmlLink,
-                    location: typeof meeting.location === 'string' ? meeting.location : meeting.location?.displayName,
-                    description: meeting.description,
-                    descriptionFormat: 'html',
-                    descrLimit: 350,
-                    date: $userutils.formatDate(meeting.start?.dateTime || new Date()),
-                    startTime: $userutils.formatTime(meeting.start?.dateTime || new Date()),
-                    endTime: meeting.end?.dateTime ? $userutils.formatTime(meeting.end.dateTime) : undefined,
-                    organizer: meeting.organizer?.displayName,
-                };
-
-                if (meeting.attendees) {
-                    meetingView.attendees = {
-                        total: meeting.attendees.length,
-                        yes: meeting.attendees.filter((a: any) => a.responseStatus === 'accepted').length,
-                        no: meeting.attendees.filter((a: any) => a.responseStatus === 'notAccepted').length,
-                        awaiting: meeting.attendees.filter((a: any) => a.responseStatus === 'needsAction').length,
-                        tentative: meeting.attendees.filter((a: any) => a.responseStatus === 'tentative').length,
-                        list: meeting.attendees.map((a: any) => ({
-                            email: a.email,
-                            displayName: a.displayName,
-                        })),
-                    };
-                }
-
-                if (meeting.hangoutLink) {
-                    let name = meeting.hangoutLink;
-                    if (name.lastIndexOf('/') > 0) {
-                        name = name.substring(name.lastIndexOf('/') + 1);
-                    }
-                    meetingView.videoCall = { url: meeting.hangoutLink, name };
-                }
-            } else {
-                meetingView = {
-                    summary: meeting.subject || '',
-                    htmlLink: meeting.webLink,
-                    location: typeof meeting.location === 'string' ? meeting.location : meeting.location?.displayName,
-                    description: meeting.bodyPreview,
-                    descriptionFormat: 'text',
-                    descrLimit: 350,
-                    date: $userutils.formatDate(meeting.start?.dateTime || new Date()),
-                    startTime: $userutils.formatTime(meeting.start?.dateTime || new Date()),
-                    endTime: meeting.end?.dateTime ? $userutils.formatTime(meeting.end.dateTime) : undefined,
-                    organizer: meeting.organizer?.emailAddress?.name,
-                };
-
-                if (meeting.attendees) {
-                    meetingView.attendees = {
-                        total: meeting.attendees.length,
-                        yes: meeting.attendees.filter((a: any) => a.status?.response === 'accepted').length,
-                        no: meeting.attendees.filter((a: any) => a.status?.response === 'notAccepted').length,
-                        awaiting: meeting.attendees.filter((a: any) => a.status?.response === 'needsAction').length,
-                        tentative: meeting.attendees.filter((a: any) => a.status?.response === 'tentative').length,
-                        list: meeting.attendees.map((a: any) => ({
-                            email: a.emailAddress?.address,
-                            displayName: a.emailAddress?.name,
-                        })),
-                    };
-                }
-
-                if (meeting.onlineMeetingUrl) {
-                    let name = meeting.onlineMeetingUrl;
-                    if (name.lastIndexOf('/') > 0) {
-                        name = name.substring(name.lastIndexOf('/') + 1);
-                    }
-                    meetingView.videoCall = { url: meeting.onlineMeetingUrl, name };
-                }
-            }
-
-            setCurrentMeetingItem(meetingView);
+            setCurrentMeetingItem({
+                summary: (isGoogle ? meeting.summary : meeting.subject) || '',
+                htmlLink: isGoogle ? meeting.htmlLink : meeting.webLink,
+                location: typeof meeting.location === 'string' ? meeting.location : meeting.location?.displayName,
+                description: isGoogle ? meeting.description : meeting.bodyPreview,
+                descriptionFormat: isGoogle ? 'html' : 'text',
+                descrLimit: 350,
+                date,
+                time,
+                attendees: meeting.attendees && {
+                    total: meeting.attendees.length,
+                    yes: countOf('accepted'),
+                    no: isGoogle ? countOf('declined') : countOf('declined') + countOf('notAccepted'),
+                    awaiting: isGoogle ? countOf('needsAction') : countOf('notResponded') + countOf('none'),
+                    tentative: isGoogle ? countOf('tentative') : countOf('tentativelyAccepted'),
+                    list: meeting.attendees.map((a) => ({
+                        email: isGoogle ? a.email : a.emailAddress?.address,
+                        displayName: isGoogle ? a.displayName : a.emailAddress?.name,
+                    })),
+                },
+                videoCall: getVideoCall(isGoogle ? meeting.hangoutLink : meeting.onlineMeetingUrl),
+            });
             setShowMeetingDetails(true);
         },
         [$userutils],

@@ -1,3 +1,25 @@
+import { inject } from '@services';
+
+import { importDateOrders, type ImportDateOrder } from '@utils';
+
+interface ImportWorklogSettings {
+    dateOrder: ImportDateOrder;
+}
+
+const pageSettingsKey = 'importWorklog';
+
+export function getSavedDateOrder(): ImportDateOrder {
+    const { $session } = inject('SessionService');
+    const stored = ($session.pageSettings?.[pageSettingsKey] as Partial<ImportWorklogSettings> | undefined)?.dateOrder;
+    return stored && importDateOrders.includes(stored) ? stored : 'auto';
+}
+
+export function saveDateOrder(dateOrder: ImportDateOrder): Promise<void> {
+    const { $config } = inject('ConfigService');
+    const settings: ImportWorklogSettings = { dateOrder };
+    return $config.saveSettings(pageSettingsKey, settings);
+}
+
 export const wlStatusWillImport = 'Will Import';
 export const wlStatusInvalid = 'Invalid';
 export const wlStatusError = 'Error';

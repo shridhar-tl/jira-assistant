@@ -65,7 +65,9 @@ export default tseslint.config(
                 },
             ],
             ...reactHooks.configs.recommended.rules,
-            'react-refresh/only-export-components': ['warn', { allowConstantExport: true, extraHOCs: ['withInitParams', 'withAuthInfo', 'withSimpleAuth', 'withProvider', 'connect'] }],
+            // Reading a DOM ref while rendering is valid when the render that reads it follows a state change made after the element mounted, as with popup anchors
+            'react-hooks/refs': 'off',
+            'react-refresh/only-export-components': ['warn', { allowConstantExport: true, extraHOCs: ['withInitParams', 'withAuthInfo', 'withSimpleAuth', 'withWorklogStore'] }],
             quotes: ['error', 'single'],
             'react/jsx-key': 'error',
             'react/no-danger': 'error',

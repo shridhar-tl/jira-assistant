@@ -4,8 +4,9 @@ import { useCallback } from 'react';
 
 import { type FullContext, view } from '@forge/bridge';
 
-import { getInitialSettings, withProvider } from '@/gadgets/WorklogReport/datastore';
+import { getInitialSettings } from '@/gadgets/WorklogReport/datastore';
 import ReportSettings, { type ReportSettingsResult } from '@/gadgets/WorklogReport/settings/ReportSettings';
+import withWorklogStore from '@/gadgets/WorklogReport/withWorklogStore';
 import { withInitParams } from '@/layouts/initialization/index.plugin';
 
 import withSimpleAuth from '../../../layouts/authorization/simple-auth';
@@ -27,8 +28,6 @@ function ConfigModal() {
 
 export default withInitParams(
     withSimpleAuth(
-        withProvider(ConfigModal, undefined, undefined, undefined, ({ jiraContext }: ConfigModalProps) =>
-            getInitialSettings(jiraContext?.extension?.modal?.settings),
-        ),
+        withWorklogStore(ConfigModal, ({ jiraContext }: ConfigModalProps) => getInitialSettings(jiraContext?.extension?.modal?.settings)),
     ),
 );

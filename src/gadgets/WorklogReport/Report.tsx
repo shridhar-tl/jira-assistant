@@ -3,6 +3,7 @@ import { TabPage, TabView } from '@components';
 import { useWorklogStore } from './datastore';
 import FlatGroupableWorklog from './FlatGroupableWorklog';
 import IssueDayWiseGrid from './issue-daywise';
+import PendingWorklogsNotice from './PendingWorklogsNotice';
 import GroupedDataGrid from './userdaywise/GroupedDataGrid';
 import type { ReportSettingsChanged } from './useReportColumnLayout';
 import UserProjectWiseSummary from './userprojectwise';
@@ -64,7 +65,12 @@ export default function Report({ isLoading, onSettingsChanged }: ReportProps) {
         reportData = <ReportData onSettingsChanged={onSettingsChanged} />;
     }
 
-    return <div className="worklog-report">{reportData}</div>;
+    return (
+        <div className="worklog-report">
+            <PendingWorklogsNotice />
+            {reportData}
+        </div>
+    );
 }
 
 interface ReportDataProps {

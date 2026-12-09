@@ -235,6 +235,11 @@
         &.col-holiday .log-indicator {
             display: none;
         }
+
+        &.has-pending-wl {
+            box-shadow: inset 0 -2px 0 var(--color-warning);
+            font-style: italic;
+        }
     }
 
     tbody:not(.no-log-bg-hl) {

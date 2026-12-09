@@ -70,7 +70,7 @@ export function useCalendarContextMenu({
             } else if (type === 2) {
                 const meeting = item as Meeting;
                 contextMenu.show(event, [
-                    { label: 'Add worklog', icon: 'fa fa-clock', command: () => onCreateWorklogFromMeeting(meeting) },
+                    ...(meeting.isAllDay ? [] : [{ label: 'Add worklog', icon: 'fa fa-clock', command: () => onCreateWorklogFromMeeting(meeting) }]),
                     { label: 'Show details', icon: 'fa fa-info-circle', command: () => onShowMeetingDetails(meeting) },
                 ]);
             }

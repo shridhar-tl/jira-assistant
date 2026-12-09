@@ -713,9 +713,10 @@ export default class JiraService {
         return this.$ajax.post(ApiUrls.issueComment, { body }, encodeURIComponent(issuekey));
     }
 
-    getIssue<T = unknown>(issuekey: string, fields: string[]): Promise<T> {
+    getIssue<T = unknown>(issuekey: string, fields: string[], opts?: { searchFormat?: boolean }): Promise<T> {
+        const url = opts?.searchFormat && this.$session.CurrentUser?.isAtlasCloud ? ApiUrls.individualIssueV3 : ApiUrls.individualIssue;
         const fieldsQuery = encodeURIComponent(fields.join(','));
-        return this.$ajax.get<T>(`${ApiUrls.individualIssue}?fields=${fieldsQuery}`, encodeURIComponent(issuekey));
+        return this.$ajax.get<T>(`${url}?fields=${fieldsQuery}`, encodeURIComponent(issuekey));
     }
 
     createIssue(issue: any): Promise<any> {

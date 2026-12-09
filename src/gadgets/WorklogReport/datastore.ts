@@ -1,10 +1,15 @@
+import { useMemo } from 'react';
+
 import { endOfMonth, isToday, startOfMonth } from 'date-fns';
 
 import type { TableColumnLayout } from '@components/shared';
 import type { AgileBoard, SprintSelectionMap } from '@components/shared/sprint-selector';
+import { create, createStoreContext, type SetStateFunction } from '@components/store';
 
-import createStore from '../../common/store';
 import { inject } from '../../services';
+
+import { deriveReport } from './derive-report';
+import type { PendingSummary, ReportSource } from './report-source';
 
 const initialData = {
     userListMode: '2', // 1=all logged users, 2=users from group, 3= from project, 4=from user and project
@@ -37,6 +42,10 @@ const initialData = {
     reportLoaded: false, // Is report data pulled for selected input
 
     disableAddingWL: false, // To disable adding worklog from report
+    includePendingWorklogs: false,
+
+    reportSource: undefined as ReportSource | undefined,
+    pendingSummary: undefined as PendingSummary | undefined,
 
     selSprints: {} as SprintSelectionMap, // user input {[boardId]: {selected:true, range:0, custom:{ [sprintId]:true }}}
     sprintBoards: [] as AgileBoard[], // user selected sprint boards
@@ -52,9 +61,43 @@ const initialData = {
 
 export type WorklogReportState = typeof initialData & Record<string, any>;
 
-const store = createStore<WorklogReportState>(initialData as WorklogReportState);
+export type WorklogDispatch = SetStateFunction<WorklogReportState>;
 
-export const { withProvider, connect, DataProvider, useStore: useWorklogStore, useDispatch: useWorklogDispatch, useGetState: useWorklogGetState } = store;
+export interface WorklogGetState {
+    (): WorklogReportState;
+    <K extends keyof WorklogReportState>(name: K): WorklogReportState[K];
+}
+
+const worklogStoreContext = createStoreContext<WorklogReportState, Partial<WorklogReportState>>((init) => {
+    const store = create<WorklogReportState>(() => ({ ...initialData, ...init }) as WorklogReportState, [], { cloneState: false });
+    store.compute('derived', deriveReport, ['reportSource']);
+    return store;
+}, 'WorklogReportStore');
+
+const withDerivedState = (state: WorklogReportState): WorklogReportState => ({ ...state, ...state.derived });
+
+export const WorklogStoreProvider = worklogStoreContext.Provider;
+
+export function useWorklogStore(): WorklogReportState {
+    const state = worklogStoreContext.useStore();
+    return useMemo(() => withDerivedState(state), [state]);
+}
+
+export function useWorklogDispatch(): WorklogDispatch {
+    return worklogStoreContext.useStoreApi().setState;
+}
+
+export function useWorklogGetState(): WorklogGetState {
+    const store = worklogStoreContext.useStoreApi();
+    return useMemo(
+        () =>
+            ((name?: keyof WorklogReportState) => {
+                const state = withDerivedState(store.getState(true));
+                return name ? state[name] : state;
+            }) as WorklogGetState,
+        [store],
+    );
+}
 
 export function getSettingsObj(data: any, opts?: any) {
     if (!data) {
@@ -77,6 +120,7 @@ export function getSettingsObj(data: any, opts?: any) {
         rIndicator,
         expandUsers,
         splitWorklogDays,
+        includePendingWorklogs,
         jql,
         logFilterType,
         filterThrsType,
@@ -107,6 +151,7 @@ export function getSettingsObj(data: any, opts?: any) {
         rIndicator,
         expandUsers,
         splitWorklogDays,
+        includePendingWorklogs,
         jql,
         logFilterType,
         filterThrsType,

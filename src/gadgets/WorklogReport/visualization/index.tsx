@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { EmptyState, Loading } from '@components';
 
 import { inject } from '../../../services/injector';
-import { connect, useWorklogGetState, type WorklogReportState } from '../datastore';
+import { useWorklogGetState, useWorklogStore, type WorklogReportState } from '../datastore';
 
 import { getOptionalFieldDimensions, groupWorklogs } from './breakdown-utils';
 import GroupBreakdownCard from './GroupBreakdownCard';
@@ -29,12 +29,11 @@ interface VisualizationStateProps {
     sprints?: ReportSprint[];
 }
 
-type VisualizationProps = VisualizationOwnProps & VisualizationStateProps;
-
 const secsPerHour = 60 * 60;
 const zeroTime = '0h';
 
-function Visualization({ flatData, groupField, isSprint, reportUserGrp, optionalFields, hideEstimate, fromDate, toDate, groupedData, sprints }: VisualizationProps) {
+export default function Visualization(props: VisualizationOwnProps) {
+    const { flatData, groupField, isSprint, reportUserGrp, optionalFields, hideEstimate, fromDate, toDate, groupedData, sprints } = mapStateToProps(useWorklogStore(), props);
     const getState = useWorklogGetState();
     const { formatTime, daily, isHoliday, includeEpic } = useMemo(() => {
         const { $utils, $session, $userutils } = inject('UtilsService', 'SessionService', 'UserUtilsService');
@@ -114,5 +113,3 @@ function mapStateToProps(state: WorklogReportState, { boardId }: VisualizationOw
         sprints,
     };
 }
-
-export default connect(Visualization, mapStateToProps);

@@ -4,6 +4,7 @@ import type { CalendarToolbarEndRenderProps, CalendarViewMode } from '@component
 import { Button, hideTooltip, showTooltip } from '@components';
 
 import { isTimeGridView } from './calendar-utils';
+import MeetingCalendarsPicker from './MeetingCalendarsPicker';
 
 interface CalendarToolbarProps {
     viewMode: CalendarViewMode;
@@ -13,12 +14,14 @@ interface CalendarToolbarProps {
     fullView?: boolean;
     zoomIn?: boolean;
     isGadget: boolean;
+    showMeetings: boolean;
     suggestionsShown?: boolean;
     onToggleSuggestions?: () => void;
     onToggleDisplayHours: () => void;
     onToggleZoom: () => void;
     onUploadAll: (target: HTMLElement) => void;
     onRefresh: () => void;
+    onCalendarsChange: () => void;
     onSettings: () => void;
     injectedComponents?: CalendarToolbarEndRenderProps | false;
 }
@@ -31,12 +34,14 @@ export default function CalendarToolbar({
     fullView,
     zoomIn,
     isGadget,
+    showMeetings,
     suggestionsShown,
     onToggleSuggestions,
     onToggleDisplayHours,
     onToggleZoom,
     onUploadAll,
     onRefresh,
+    onCalendarsChange,
     onSettings,
     injectedComponents,
 }: CalendarToolbarProps) {
@@ -89,6 +94,8 @@ export default function CalendarToolbar({
                     <i className={suggestionsShown ? 'fa fa-lightbulb' : 'fa-regular fa-lightbulb'} />
                 </Button>
             )}
+
+            {showMeetings && <MeetingCalendarsPicker onChange={onCalendarsChange} />}
 
             <PendingUploadButton
                 pendingWorklogCount={pendingWorklogCount}

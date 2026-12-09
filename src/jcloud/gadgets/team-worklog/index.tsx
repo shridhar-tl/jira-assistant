@@ -1,8 +1,9 @@
 import { lazy, Suspense, useEffect } from 'react';
 
 import { fetchData } from '@/gadgets/WorklogReport/actions';
-import { getInitialSettings, useWorklogDispatch, useWorklogGetState, useWorklogStore, withProvider } from '@/gadgets/WorklogReport/datastore';
+import { getInitialSettings, useWorklogDispatch, useWorklogGetState, useWorklogStore } from '@/gadgets/WorklogReport/datastore';
 import Report from '@/gadgets/WorklogReport/Report';
+import withWorklogStore from '@/gadgets/WorklogReport/withWorklogStore';
 import { withInitParams } from '@/layouts/initialization/index.plugin';
 
 import { BlockLoading } from '@components';
@@ -62,7 +63,7 @@ function ReportDisplay() {
 
 export default withInitParams(
     withSimpleAuth(
-        withProvider(TeamWorklogGadget, undefined, undefined, undefined, ({ jiraContext }: DashboardItemProps) =>
+        withWorklogStore(TeamWorklogGadget, ({ jiraContext }: DashboardItemProps) =>
             getInitialSettings(getDashboardItemConfig(jiraContext), { disableAddingWL: true }),
         ),
     ),

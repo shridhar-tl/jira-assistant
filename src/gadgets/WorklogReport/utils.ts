@@ -91,6 +91,8 @@ function getFlatMapper(usr: any, groupName: string, sprintName?: string) {
         totalLogged: log.totalLogged,
         estVariance: log.estVariance,
         comment: stringifyComment(log.comment),
+        worklogId: log.worklogId,
+        isPending: log.isPending,
     });
 }
 

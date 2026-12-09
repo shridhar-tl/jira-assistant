@@ -1,11 +1,13 @@
 import { addDays, differenceInCalendarDays, isAfter, isBefore, subDays } from 'date-fns';
 
+import { getContrastText } from '@/utils';
+
 import type { GanttBand, GanttMarker, GanttSegment, GanttTask } from '@components';
 
 import { getDayAvailability } from '../../../shared/availability';
 import type { BoardData, ParentInfo } from '../../../shared/board-loader';
 import { createDistributionContext, getIssueHours } from '../../../shared/capacity';
-import { getContrastText, getParentColor, statusCategoryBarColors } from '../../../shared/colors';
+import { getParentColor, statusCategoryBarColors } from '../../../shared/colors';
 import type { Dependency } from '../../../shared/dependencies';
 import type { ProjectVersion } from '../../../shared/jira-api';
 import { getIssueSpan } from '../../../shared/load-distribution';

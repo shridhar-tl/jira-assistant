@@ -1,3 +1,5 @@
+import classNames from 'classnames';
+
 import { ProjectColorDot } from '@components';
 
 import { Image, Link } from '../../../controls';
@@ -126,7 +128,11 @@ export function IssueDays({
                     return (
                         <td
                             key={j}
-                            className={`day-wl-block${day.isHoliday ? (!logTime?.length ? ' col-holiday' : ' log-high') : ''}`}
+                            className={classNames('day-wl-block', {
+                                'col-holiday': day.isHoliday && !logTime?.length,
+                                'log-high': day.isHoliday && logTime?.length,
+                                'has-pending-wl': logTime?.some((l: { isPending?: boolean }) => l.isPending),
+                            })}
                             data-export-type={timeExportFormat}
                             data-test-id={day.prop}
                         >

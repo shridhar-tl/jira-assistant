@@ -1,10 +1,12 @@
 import { addDays, addWeeks, isAfter, isBefore, startOfDay } from 'date-fns';
 
+import { getContrastText } from '@/utils';
+
 import type { ResourceTimelineEvent } from '@components';
 
 import type { BoardData } from '../../../shared/board-loader';
 import { createDistributionContext, getIssueHours } from '../../../shared/capacity';
-import { getContrastText, getParentColor, statusCategoryBarColors } from '../../../shared/colors';
+import { getParentColor, statusCategoryBarColors } from '../../../shared/colors';
 import { getIssuePlanParts } from '../../../shared/load-distribution';
 import type { BarColorMode, PlannerIssue } from '../../../shared/types';
 
