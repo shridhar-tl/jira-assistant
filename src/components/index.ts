@@ -60,6 +60,7 @@ export {
     Table,
     TabPage,
     TabView,
+    Tag,
     TextArea,
     TextInput,
     TimePicker,

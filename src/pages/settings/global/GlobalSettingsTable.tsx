@@ -4,11 +4,13 @@ import { isPluginBuild } from '@/constants/build-info';
 import { SystemUserId } from '@/constants/common';
 import config from '@/customize';
 
-import { Checkbox, TextArea, TextInput } from '@components';
+import { Checkbox, Tag, TextArea, TextInput } from '@components';
 
 import { getHostFromUrl } from '@utils/helpers';
 
 import { defaultSettings } from '@constants/settings';
+
+import JiraSyncCell from './JiraSyncCell';
 
 const allowJiraUpdates = config.features?.header?.jiraUpdates !== false;
 const allowWebVersion = config.features.common.allowWebVersion !== false;
@@ -126,6 +128,24 @@ export default function GlobalSettingsTable({ users, intgUsers, formatDate, setV
                                         disabled={u.deleted}
                                         className="w-full"
                                     />
+                                </td>
+                            ))}
+                        </SettingsRow>
+
+                        <SettingsRow
+                            label={
+                                <span className="inline-flex items-center gap-1.5 flex-wrap">
+                                    Sync settings through Jira
+                                    <Tag size="xs" color="warning" variant="soft">
+                                        Beta
+                                    </Tag>
+                                </span>
+                            }
+                        >
+                            <td className="p-3 text-secondary">Off</td>
+                            {intgUsers.map((u) => (
+                                <td key={u.id} className="p-3 align-top">
+                                    <JiraSyncCell user={u} formatDate={formatDate} />
                                 </td>
                             ))}
                         </SettingsRow>
@@ -264,7 +284,7 @@ export default function GlobalSettingsTable({ users, intgUsers, formatDate, setV
     );
 }
 
-function SettingsRow({ label, children }: { label: string; children: React.ReactNode }) {
+function SettingsRow({ label, children }: { label: React.ReactNode; children: React.ReactNode }) {
     return (
         <tr className="transition-colors border-b border-(--border-primary) hover:bg-(--bg-hover)">
             <td className="p-3 font-medium align-top text-[13px] text-primary">{label}</td>

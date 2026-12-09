@@ -12,6 +12,7 @@ import type DashboardService from './dashboard-service';
 import type DatabaseService from './database-service';
 import type JiraAuthService from './jira-oauth-service';
 import type JiraService from './jira-service';
+import type JiraSyncService from './jira-sync-service';
 import type JiraUpdatesService from './jira-updates-service';
 import type MessageService from './message-service';
 import type NotificationService from './notification-service';
@@ -46,6 +47,7 @@ export type ServiceTypes =
     | 'DatabaseService'
     | 'JiraAuthService'
     | 'JiraService'
+    | 'JiraSyncService'
     | 'JiraUpdatesService'
     | 'MessageService'
     | 'NotificationService'
@@ -81,6 +83,7 @@ export interface ServiceReference {
     $db: DatabaseService;
     $jAuth: JiraAuthService;
     $jira: JiraService;
+    $jiraSync: JiraSyncService;
     $jupdates: JiraUpdatesService;
     $message: MessageService;
     $noti: NotificationService;
@@ -116,6 +119,7 @@ type ServiceNameToRef = {
     DatabaseService: '$db';
     JiraAuthService: '$jAuth';
     JiraService: '$jira';
+    JiraSyncService: '$jiraSync';
     JiraUpdatesService: '$jupdates';
     MessageService: '$message';
     NotificationService: '$noti';

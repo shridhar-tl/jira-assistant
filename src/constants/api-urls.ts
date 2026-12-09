@@ -44,6 +44,7 @@ export const ApiUrls = {
     getUserDetailsByAccountId: '~/rest/api/2/user?accountId={0}',
     mySelf: '~/rest/api/2/myself',
     serverInfo: '~/rest/api/2/serverInfo',
+    userProperty: '~/rest/api/2/user/properties/{0}?{1}',
 
     // Field APIs
     getCustomFields: '~/rest/api/2/field',

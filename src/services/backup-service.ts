@@ -1,3 +1,4 @@
+import { notifyLocalDataChange } from '@/common/local-data-change';
 import { SettingsCategory, SystemUserId } from '@/constants';
 
 import BaseService from './base-service';
@@ -26,7 +27,7 @@ interface LogEntry {
     message: string;
 }
 
-const settingsToSkip = ['groups', 'disableDevNotification', 'enableAnalyticsLogging', 'enableExceptionLogging'];
+const settingsToSkip = ['groups', 'disableDevNotification', 'enableAnalyticsLogging', 'enableExceptionLogging', 'jiraSync'];
 
 export default class BackupService extends BaseService {
     static dependencies = ['StorageService', 'ReportService'];
@@ -263,6 +264,8 @@ export default class BackupService extends BaseService {
                 }
             }
         }
+
+        notifyLocalDataChange();
         return logs;
     }
 

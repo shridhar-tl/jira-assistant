@@ -8,6 +8,7 @@ import { DefaultUserDayWiseReportSettings } from '../constants/common';
 import { sett_page_calendar } from '../constants/settings';
 
 import type JiraService from './jira-service';
+import type JiraSyncService from './jira-sync-service';
 import type SessionService from './session-service';
 import type SettingsService from './settings-service';
 import type UserService from './user-service';
@@ -41,20 +42,22 @@ function getPageSettingsMap(storedSettings: Record<string, unknown>): Record<str
 }
 
 export default class AuthService {
-    static dependencies = ['UserService', 'SettingsService', 'SessionService', 'JiraService'];
+    static dependencies = ['UserService', 'SettingsService', 'SessionService', 'JiraService', 'JiraSyncService'];
 
     private $user: UserService;
     private $settings: SettingsService;
     private $session: SessionService;
     private $jira: JiraService;
+    private $jiraSync: JiraSyncService;
     private authInProgress?: Promise<boolean>;
     private authInProgressFor?: number;
 
-    constructor($user: UserService, $settings: SettingsService, $session: SessionService, $jira: JiraService) {
+    constructor($user: UserService, $settings: SettingsService, $session: SessionService, $jira: JiraService, $jiraSync: JiraSyncService) {
         this.$user = $user;
         this.$settings = $settings;
         this.$session = $session;
         this.$jira = $jira;
+        this.$jiraSync = $jiraSync;
     }
 
     /**
@@ -112,17 +115,6 @@ export default class AuthService {
             userDetails = await this.getUserDetails(userId);
             userId = userDetails.userId; // ToDo: ToCheck: Whether userId or id to be used is to be validated
 
-            // ToDo: Remove once all the CurrentUser instances are changed to use new settings
-            const userSettings = await this.$settings.getGeneralSettings(userId!);
-            const advSettings = await this.$settings.getAdvancedSettings(userId!);
-            userDetails = { ...userDetails, ...userSettings, ...advSettings };
-
-            this.$session.CurrentUser = userDetails;
-            this.$session.UserSettings = userSettings;
-
-            if (userSettings.startOfWeek) {
-                setStartOfWeek(userSettings.startOfWeek);
-            }
             this.$session.userId = userId;
             this.$session.rootUrl = (userDetails.jiraUrl || '').toString();
 
@@ -130,14 +122,30 @@ export default class AuthService {
                 this.$session.apiRootUrl = (userDetails.apiUrl || '').toString();
             }
 
-            (userDetails as any).isAtlasCloud = await this.isCloudInstance();
+            const profile: Record<string, unknown> = { isAtlasCloud: await this.isCloudInstance() };
 
             if (useProfile) {
                 const jiraUser = await this.$jira.getCurrentUser();
-                (userDetails as any).jiraUser = jiraUser;
-                (userDetails as any).displayName = jiraUser.displayName || '(not available)';
-                (userDetails as any).name = getUserName(jiraUser) || '(not available)';
-                (userDetails as any).emailAddress = jiraUser.emailAddress || '(not available)';
+                profile.jiraUser = jiraUser;
+                profile.displayName = jiraUser.displayName || '(not available)';
+                profile.name = getUserName(jiraUser) || '(not available)';
+                profile.emailAddress = jiraUser.emailAddress || '(not available)';
+
+                // Settings stored in Jira have to be applied before the settings are loaded
+                this.$session.CurrentUser = { ...userDetails, ...profile };
+                await this.$jiraSync.syncOnStartup();
+            }
+
+            // ToDo: Remove once all the CurrentUser instances are changed to use new settings
+            const userSettings = await this.$settings.getGeneralSettings(userId!);
+            const advSettings = await this.$settings.getAdvancedSettings(userId!);
+            userDetails = { ...userDetails, ...userSettings, ...advSettings, ...profile };
+
+            this.$session.CurrentUser = userDetails;
+            this.$session.UserSettings = userSettings;
+
+            if (userSettings.startOfWeek) {
+                setStartOfWeek(userSettings.startOfWeek);
             }
 
             userDetails.dashboards = await this.$settings.getDashboards(userId!);
@@ -161,6 +169,10 @@ export default class AuthService {
             await this.$settings.set('LV', new Date());
 
             this.$session.authenticated = true;
+
+            if (useProfile) {
+                this.$jiraSync.start();
+            }
         } catch (res: any) {
             this.$session.authenticated = false;
             console.error('JA: Authentication failed:', res);

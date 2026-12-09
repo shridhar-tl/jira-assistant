@@ -14,6 +14,7 @@ import DatabaseService from './database-service';
 import { AnalyticsServiceFake, injectable } from './index-common';
 import JiraAuthService from './jira-oauth-service';
 import JiraService from './jira-service';
+import JiraSyncService from './jira-sync-service';
 import JiraUpdatesService from './jira-updates-service';
 import MessageService from './message-service';
 import NotificationService from './notification-service';
@@ -60,6 +61,7 @@ export default function registerServices(): void {
     injectable(DatabaseService, 'DatabaseService', '$db', { isSingleton: true });
     injectable(JiraAuthService, 'JiraAuthService', '$jAuth', { isSingleton: true });
     injectable(JiraService, 'JiraService', '$jira');
+    injectable(JiraSyncService, 'JiraSyncService', '$jiraSync', { isSingleton: true });
     injectable(JiraUpdatesService, 'JiraUpdatesService', '$jupdates');
     injectable(MessageService, 'MessageService', '$message', { isSingleton: true, retain: true });
     injectable(NotificationService, 'NotificationService', '$noti', { isSingleton: true });
