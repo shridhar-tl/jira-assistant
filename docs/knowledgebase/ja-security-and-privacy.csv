@@ -10,7 +10,7 @@ To learn what kind of data is stored, see the privacy policy at https://www.jira
 No credentials or other sensitive information is transmitted or stored externally. Jira Assistant has no backend that accesses your Jira instance. The only exception is the optional 'Sync settings through Jira', which stores your settings in your own Jira user profile after you allow it, and nowhere else.
 For full details, visit the privacy policy at https://www.jiraassistant.com/privacy-policy"
 "Anonymous analytics and exception tracking in Jira Assistant","Jira Assistant (JA) can optionally send anonymous usage analytics and exception reports to help the developer understand which features are used and to fix errors quickly; no personal information is captured.
-You can enable or disable 'Enable tracking user actions (anonymous, Google Analytics)' and 'Enable tracking exceptions (anonymous)' from the Advanced settings page in Jira Assistant.
+You can enable or disable 'Enable tracking user actions (anonymous, Google Analytics)' and 'Enable tracking exceptions (anonymous)' from the Advanced settings page in Jira Assistant. The Jira Cloud app does not send this tracking, so these options are not shown there.
 These options are described further in the Jira Assistant privacy policy."
 "Security of the Jira Assistant Cloud app","The Cloud version of Jira Assistant (JAssistant) is designed to be highly secure compared to the extension and web versions. It uses OAuth exclusively for authentication and authorization, following security best practices.
 Jira Assistant has no server-side implementation; all processing happens in the user's browser, which eliminates injection-related risks.
