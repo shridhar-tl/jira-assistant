@@ -33,6 +33,7 @@ const config = {
             youtubeHelp: !isPluginBuild,
             devUpdates: !isPluginBuild,
             jiraUpdates: true,
+            moreTools: !isPluginBuild,
         },
         dashboard: {
             manageBoard: true,

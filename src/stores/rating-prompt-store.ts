@@ -1,16 +1,14 @@
 import { addDays, format } from 'date-fns';
 
 import { appVersionNo, isAppBuild, isPluginBuild, isQuickView, isWebBuild } from '@/constants/build-info';
-import { SystemUserId } from '@/constants/common';
-import { SettingsCategory } from '@/constants/settings';
 import { ATLASSIAN_MARKETPLACE_REVIEW_URL, RatingUrls } from '@/constants/urls';
 import config from '@/customize';
 import { BROWSER_NAME, type BrowserName } from '@/utils/browsers';
 
-import { inject } from '@services/injector';
-
 import { create, createHook } from '@components/store';
-import { broadcastChannelTransport, persistMiddleware, syncMiddleware, type AsyncStorageAdapter } from '@components/store-middlewares';
+import { broadcastChannelTransport, persistMiddleware, syncMiddleware } from '@components/store-middlewares';
+
+import { createSystemSettingStorage } from './system-setting-storage';
 
 export type RatingStatus = 'pending' | 'rated' | 'never';
 
@@ -26,11 +24,6 @@ export interface RatingProgress {
 interface RatingPromptState extends RatingProgress {
     isVisible: boolean;
     isSuppressed: boolean;
-}
-
-interface StoredEnvelope {
-    __v?: number;
-    state?: Partial<RatingProgress>;
 }
 
 const settingName = 'ratingPrompt';
@@ -52,39 +45,11 @@ export const ratingTarget = isPluginBuild
     ? { name: 'Atlassian Marketplace', url: ATLASSIAN_MARKETPLACE_REVIEW_URL }
     : { name: storeNames[BROWSER_NAME], url: RatingUrls[BROWSER_NAME] };
 
-let markStorageReady: () => void = () => undefined;
-const storageReady = new Promise<void>((resolve) => (markStorageReady = resolve));
-
 const isFinal = (status?: RatingStatus) => status === 'rated' || status === 'never';
 
-async function readStoredEnvelope(): Promise<StoredEnvelope | undefined> {
-    const { $storage } = inject('StorageService');
-    return (await $storage.getSetting(SystemUserId, SettingsCategory.System, settingName))?.value;
-}
-
-/** Kept as an app-wide system setting, so it is shared by the web app and the extension and is not part of the settings sync. */
-const settingStorage: AsyncStorageAdapter = {
-    getItem: async () => {
-        await storageReady;
-        const stored = await readStoredEnvelope();
-        return stored ? JSON.stringify(stored) : null;
-    },
-    setItem: async (_, value) => {
-        await storageReady;
-        const next = JSON.parse(value) as StoredEnvelope;
-        const storedStatus = (await readStoredEnvelope())?.state?.status;
-        if (next.state && isFinal(storedStatus)) {
-            next.state.status = storedStatus;
-        }
-        const { $storage } = inject('StorageService');
-        await $storage.addOrUpdateSetting({ userId: SystemUserId, category: SettingsCategory.System, name: settingName, value: next });
-    },
-    removeItem: async () => {
-        await storageReady;
-        const { $storage } = inject('StorageService');
-        await $storage.deleteSetting(SystemUserId, SettingsCategory.System, settingName);
-    },
-};
+const settingStorage = createSystemSettingStorage<RatingProgress>(settingName, (next, stored) =>
+    isFinal(stored?.status) ? { ...next, status: stored?.status } : next,
+);
 
 function isSupported(): boolean {
     return config.features.common.ratingPrompt && !isAppBuild && !isQuickView && (!isWebBuild || localStorage.getItem('authType') === '1');
@@ -112,7 +77,7 @@ const ratingStore = create<RatingPromptState>(
         isSuppressed: false,
     }),
     [
-        persistMiddleware<RatingPromptState>({ key: settingName, storage: settingStorage, include: progressFields, onHydrate: startSession }),
+        persistMiddleware<RatingPromptState>({ key: settingName, storage: settingStorage.storage, include: progressFields, onHydrate: startSession }),
         syncMiddleware<RatingPromptState>({
             transport: () => broadcastChannelTransport(settingName),
             filter: pickProgress,
@@ -141,7 +106,7 @@ async function revealPrompt() {
         return;
     }
 
-    const storedStatus = (await readStoredEnvelope())?.state?.status;
+    const storedStatus = (await settingStorage.readState())?.status;
     if (isFinal(storedStatus)) {
         ratingStore.setState({ status: storedStatus });
     } else if (isEligible(ratingStore.getState(true))) {
@@ -167,7 +132,7 @@ function startSession({ firstUsedOn, lastVersion }: RatingPromptState) {
 /** Called once the user is authenticated and the services are registered. */
 export function initRatingPrompt(): void {
     if (isSupported()) {
-        markStorageReady();
+        settingStorage.markReady();
     }
 }
 

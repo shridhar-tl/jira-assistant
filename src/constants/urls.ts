@@ -48,3 +48,6 @@ export const JAWebPokerLaunchUrl = `${JAWebRootUrl}/poker?authType=1`;
 export const JAApiBasePath = `${WebSiteUrl}/api`;
 
 export const ApiTokenHelpPage = 'https://support.atlassian.com/atlassian-account/docs/manage-api-tokens-for-your-atlassian-account';
+
+export const UtilswareUrl = (import.meta.env.VITE_UTILSWARE_URL || 'https://utilsware.com').replace(/\/+$/, '');
+export const utilswareProductsUrl = `${UtilswareUrl}/products.json`;

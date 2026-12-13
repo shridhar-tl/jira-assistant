@@ -1,21 +1,25 @@
 import { memo } from 'react';
 
 import config from '@/customize';
+import { isMoreToolsSupported, useMoreToolsHighlight } from '@/stores/more-tools-store';
 
 import BuildDate from './BuildDate';
+import MoreTools from './more-tools/MoreTools';
 import ShareWithOthers from './ShareWithOthers';
 import SidebarFooterAction from './SidebarFooterAction';
 import YoutubeHelp from './YoutubeHelp';
 
-type FooterAction = 'youtube' | 'share' | 'contact';
+type FooterAction = 'youtube' | 'share' | 'contact' | 'moreTools';
 
 const enabledActions: Record<FooterAction, boolean> = {
     youtube: config.features.header.youtubeHelp !== false,
     share: config.features.header.shareWithOthers !== false,
     contact: config.modules.contactUs !== false,
+    moreTools: isMoreToolsSupported,
 };
 
 const footerActions = (Object.keys(enabledActions) as FooterAction[]).filter((action) => enabledActions[action]);
+const highlightedFooterActions = [...footerActions].sort((a, b) => Number(b === 'moreTools') - Number(a === 'moreTools'));
 
 interface SidebarFooterProps {
     userId?: number;
@@ -26,18 +30,22 @@ interface SidebarFooterProps {
 }
 
 function SidebarFooter({ userId, pathname, isExpanded, onPanelToggle, onDialogOpen }: SidebarFooterProps) {
+    const isMoreToolsHighlighted = useMoreToolsHighlight();
+
     if (!footerActions.length && !isExpanded) {
         return null;
     }
+
+    const actions = isMoreToolsHighlighted ? highlightedFooterActions : footerActions;
 
     const contactUrl = userId ? `/${userId}/contact-us` : '/contact-us';
     const isContactActive = pathname === contactUrl || pathname.startsWith(contactUrl + '/');
 
     return (
         <div className="jira-sidebar-footer shrink-0 px-2 py-2">
-            {footerActions.length > 0 && (
+            {actions.length > 0 && (
                 <div className="flex items-center gap-1 px-1">
-                    {footerActions.map((action, index) => {
+                    {actions.map((action, index) => {
                         const isHidden = !isExpanded && index > 0;
 
                         switch (action) {
@@ -45,6 +53,8 @@ function SidebarFooter({ userId, pathname, isExpanded, onPanelToggle, onDialogOp
                                 return <YoutubeHelp key={action} isHidden={isHidden} onOpen={onDialogOpen} />;
                             case 'share':
                                 return <ShareWithOthers key={action} isHidden={isHidden} onToggle={onPanelToggle} />;
+                            case 'moreTools':
+                                return <MoreTools key={action} isHidden={isHidden} onOpen={onDialogOpen} />;
                             case 'contact':
                                 return (
                                     <SidebarFooterAction

@@ -8,6 +8,7 @@ import defaultNavigation, { getDashboardMenu, type MenuItem, type MenuSection } 
 import { ContextMenuProvider } from '@/components/shared/ContextMenu';
 import { isPluginBuild, isQuickView, isWebBuild, redirectToRoute } from '@/constants/build-info';
 import { desktopMediaQuery, useMediaQuery } from '@/hooks';
+import { isMoreToolsSupported } from '@/stores/more-tools-store';
 import { useWorklogStore } from '@/stores/worklog-store';
 
 import { inject } from '@services';
@@ -17,6 +18,7 @@ import { useNavigationStore } from '@stores';
 import AppContent from './AppContent';
 import DefaultHeader from './DefaultHeader';
 import MobileNavDrawer from './MobileNavDrawer';
+import MoreToolsDialog from './more-tools/MoreToolsDialog';
 import NavSideBar from './NavSideBar';
 import RatingPrompt from './RatingPrompt';
 
@@ -130,6 +132,7 @@ export default function DefaultLayout() {
                     </main>
                 </div>
                 <RatingPrompt />
+                {isMoreToolsSupported && <MoreToolsDialog />}
             </div>
         </ContextMenuProvider>
     );
