@@ -1,0 +1,1 @@
+function e(e){let t=e.replace(`#`,``);if(t.length!==6)return`#ffffff`;let n=parseInt(t.substring(0,2),16),r=parseInt(t.substring(2,4),16),i=parseInt(t.substring(4,6),16);return(n*299+r*587+i*114)/1e3>150?`#172b4d`:`#ffffff`}export{e as t};

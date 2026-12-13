@@ -1,0 +1,1 @@
+var e={XLSX:`XLSX`,CSV:`CSV`,PDF:`PDF`};function t(e){let t=e.querySelector(`[data-export-data]`);return e.getAttribute(`data-export-data`)||t?.getAttribute(`data-export-data`)||null}export{t as n,e as t};

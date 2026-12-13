@@ -1,0 +1,1 @@
+import{t as e}from"./Calendar-EMzX9eTd.js";import{t}from"./vendor-react-YDazmcr8.js";var n=t();function r(){return(0,n.jsx)(`div`,{className:`calendar-page h-full flex flex-col`,children:(0,n.jsx)(e,{isGadget:!1})})}export{r as default};
