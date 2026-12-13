@@ -9,6 +9,7 @@ import PivotConfig from './config';
 import ItemProperties from './config/ItemProperties';
 import ControlButtons from './ControlButtons';
 import DataSource from './DataSource';
+import DataSourceSummary from './DataSourceSummary';
 import FieldsCollection from './fields';
 
 interface EditorControlsProps {
@@ -33,12 +34,16 @@ export default function EditorControls({ show, onHide, reportId, showSourceFirst
             width="620"
             contentClassName="p-0"
         >
-            <div className="flex h-full min-h-0 flex-col">{showSource ? <DataSource onDone={toggleSource} /> : <Controls />}</div>
+            <div className="flex h-full min-h-0 flex-col">{showSource ? <DataSource onDone={toggleSource} /> : <Controls onEditSource={toggleSource} />}</div>
         </SideBar>
     );
 }
 
-function Controls() {
+interface ControlsProps {
+    onEditSource: () => void;
+}
+
+function Controls({ onEditSource }: ControlsProps) {
     const selection = useSelectedItem();
     const hasFieldSelected = !!selection?.item;
 
@@ -53,18 +58,19 @@ function Controls() {
         </div>
     );
 
-    if (hasFieldSelected) {
-        return (
-            <Splitter layout="vertical" className="flex-1 border-t border-(--border-primary)">
-                <SplitterPanel minSize="20%">
-                    {fieldConfig}
-                </SplitterPanel>
-                <SplitterPanel minSize="120px" defaultSize="360px">
-                    <ItemProperties selection={selection} />
-                </SplitterPanel>
-            </Splitter>
-        );
-    }
-
-    return <div className="h-full">{fieldConfig}</div>;
+    return (
+        <div className="flex h-full min-h-0 flex-col">
+            <DataSourceSummary onEdit={onEditSource} />
+            {hasFieldSelected ? (
+                <Splitter layout="vertical" className="min-h-0 flex-1 border-t border-(--border-primary)">
+                    <SplitterPanel minSize="20%">{fieldConfig}</SplitterPanel>
+                    <SplitterPanel minSize="120px" defaultSize="360px">
+                        <ItemProperties selection={selection} />
+                    </SplitterPanel>
+                </Splitter>
+            ) : (
+                <div className="min-h-0 flex-1">{fieldConfig}</div>
+            )}
+        </div>
+    );
 }

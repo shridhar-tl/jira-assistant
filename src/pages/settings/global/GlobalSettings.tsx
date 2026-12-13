@@ -3,8 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Dialog } from '@dialogs';
 
 import { executeService } from '@/common/proxy';
-import { isExtnBuild, isWebBuild } from '@/constants/build-info';
-
+import { isExtnBuild, isPluginBuild, isWebBuild } from '@/constants/build-info';
 
 import { inject } from '@services';
 
@@ -19,7 +18,8 @@ import { SettingsCategory } from '@constants/settings';
 import GlobalSettingsTable, { type UserSettings } from './GlobalSettingsTable';
 
 const isExtnConnected = isExtnBuild || (isWebBuild && localStorage.getItem('authType') === '1');
-const extnReloadFailedMessage = 'Settings are saved, but the extension could not be refreshed. Restart the browser for all the changes to take effect.';
+const extnReloadFailedMessage =
+    'Settings are saved, but the extension could not be refreshed. Restart the browser for all the changes to take effect.';
 
 export default function GlobalSettings() {
     const [users, setUsers] = useState<UserSettings[]>([]);
@@ -35,7 +35,9 @@ export default function GlobalSettings() {
         allUsers = await Promise.all(
             allUsers.map(async (u: any) => {
                 const { id, userId, jiraUrl, email, lastLogin } = u;
-                const advSett = await $settings.getAllSettings(u.id, SettingsCategory.Advanced);
+                const advSett = await (isPluginBuild
+                    ? $settings.getAdvancedSettings(u.id)
+                    : $settings.getAllSettings(u.id, SettingsCategory.Advanced));
                 return { id, userId, jiraUrl, email, lastLogin, ...advSett };
             }),
         );
@@ -134,7 +136,11 @@ export default function GlobalSettings() {
             <div className="max-w-6xl mx-auto">
                 <div className="mb-4">
                     <h1 className="text-xl font-semibold text-primary">Advanced Settings</h1>
-                    <p className="text-[12px] mt-0.5 text-secondary">Manage integration-specific settings and advanced configuration</p>
+                    <p className="text-[12px] mt-0.5 text-secondary">
+                        {isPluginBuild
+                            ? 'Manage advanced configuration'
+                            : 'Manage integration-specific settings and advanced configuration'}
+                    </p>
                 </div>
 
                 <GlobalSettingsTable
@@ -151,10 +157,14 @@ export default function GlobalSettings() {
                         <div className="text-[11px] space-y-1 max-w-2xl text-secondary">
                             <p className="font-semibold text-primary">Important Notes:</p>
                             <ul className="list-disc pl-4 space-y-0.5">
-                                <li>
-                                    The Default column shows read-only defaults. Modify settings per integration from the second column
-                                    onward.
-                                </li>
+                                {isPluginBuild ? (
+                                    <li>Leave a JQL field empty to use the default query.</li>
+                                ) : (
+                                    <li>
+                                        The Default column shows read-only defaults. Modify settings per integration from the second column
+                                        onward.
+                                    </li>
+                                )}
                                 <li>Changes may affect application stability or data integrity. Proceed with caution.</li>
                                 <li>Some settings require a page refresh or reopening Jira Assistant to take effect.</li>
                             </ul>

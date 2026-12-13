@@ -1,4 +1,4 @@
-import type { AppSetting, IssueStatusHistory, SavedFilter, SettingsCategory, User, Worklog } from '@types';
+import type { AppSetting, IssueStatusHistory, SavedFilter, User, Worklog } from '@types';
 
 import type DatabaseService from './database-service';
 
@@ -90,8 +90,10 @@ export default class StorageService {
         return this.$db.savedFilters.where('queryName').equals(name).and(filter).first();
     }
 
-    async addOrUpdateReport(report: SavedFilter): Promise<number> {
-        setLastUpdated(report);
+    async addOrUpdateReport(report: SavedFilter, updateTS?: boolean): Promise<number> {
+        if (updateTS !== false) {
+            setLastUpdated(report);
+        }
         return await this.$db.savedFilters.put(report);
     }
 
@@ -157,7 +159,7 @@ export default class StorageService {
         return this.$db.appSettings.where(filter).toArray();
     }
 
-    getSetting(userId: number, category: SettingsCategory, name: string): Promise<AppSetting | undefined> {
+    getSetting(userId: number, category: AppSetting['category'], name: string): Promise<AppSetting | undefined> {
         return this.$db.appSettings.get([userId, category, name]);
     }
 
@@ -173,7 +175,7 @@ export default class StorageService {
         return this.$db.appSettings.bulkPut(arr);
     }
 
-    async deleteSetting(userId: number, category: SettingsCategory, name: string): Promise<void> {
+    async deleteSetting(userId: number, category: AppSetting['category'], name: string): Promise<void> {
         return await this.$db.appSettings.delete([userId, category, name]);
     }
 

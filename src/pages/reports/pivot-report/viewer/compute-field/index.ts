@@ -1,10 +1,10 @@
-import type { PivotFieldConfig } from '../../types';
+import type { ColumnBuildContext, PivotFieldConfig } from '../../types';
 import { filterDerivedItems } from '../../utils/derived-sources';
 import { countValues } from '../common-utils';
 
 import { generateDateRangeColumns } from './date-range-field';
 
-export function processComputeField(column: any, headerOpts: any, issues: any[], depth: number, hasSiblings: boolean, processColumns: any) {
+export function processComputeField(column: any, headerOpts: ColumnBuildContext, issues: any[], depth: number, hasSiblings: boolean, processColumns: any) {
     const func = generator[column.schema.type];
 
     if (func) {

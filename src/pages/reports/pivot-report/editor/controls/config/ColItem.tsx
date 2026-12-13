@@ -7,8 +7,9 @@ import { stop } from '@/utils';
 import { Sortable } from '@controls';
 
 import { removeField, updateField } from '../../../store/field-actions';
-import { getGroupItem, useSelectedItemConfig } from '../../../store/pivot-config';
-import type { DragHandleProps } from '../../../types';
+import { getGroupItem } from '../../../store/pivot-config';
+import { selectItem, usePivotStore, usePivotStoreApi } from '../../../store/pivot-store';
+import type { DragHandleProps, PivotFieldConfig } from '../../../types';
 
 import { getFieldSummary } from './field-summary';
 import UnavailableFieldIcon from './UnavailableFieldIcon';
@@ -31,6 +32,7 @@ interface ColItemProps {
 }
 
 function ColItem({ path, item, depth, index, dragProps: { dragRef }, removeItem, updateItem }: ColItemProps) {
+    const store = usePivotStoreApi();
     const propRef = useRef<any>(null);
     useEffect(() => {
         propRef.current = { index, item, updateItem };
@@ -62,8 +64,8 @@ function ColItem({ path, item, depth, index, dragProps: { dragRef }, removeItem,
         newItem.subItems.splice(childIndex, 1);
 
         updateItem(newItem, index);
-        useSelectedItemConfig.setState({ itemPath: null });
-    }, []);
+        selectItem(store);
+    }, [store]);
 
     const handleRemoveItem = useCallback(
         (e: React.MouseEvent) => {
@@ -88,14 +90,14 @@ function ColItem({ path, item, depth, index, dragProps: { dragRef }, removeItem,
         updateItem({ ...item, subItems }, index);
     }, []);
 
-    const { itemPath, selectItem } = useSelectedItemConfig();
+    const itemPath = usePivotStore(({ selectedItem }) => selectedItem.itemPath);
 
     const itemSelected = useCallback(
         (e: React.MouseEvent) => {
             stop(e);
-            selectItem(path, depth);
+            selectItem(store, path, depth);
         },
-        [path, depth, selectItem],
+        [store, path, depth],
     );
 
     const isGrouped = depth === 0 || item.enableGrouping;
@@ -186,5 +188,9 @@ function ColItem({ path, item, depth, index, dragProps: { dragRef }, removeItem,
 type ColConfigItemProps = Omit<ColItemProps, 'removeItem' | 'updateItem'>;
 
 export default function ColConfigItem(props: ColConfigItemProps) {
-    return <ColItem {...props} removeItem={removeField} updateItem={updateField} />;
+    const store = usePivotStoreApi();
+    const removeItem = useCallback((index: number) => removeField(store, index), [store]);
+    const updateItem = useCallback((item: PivotFieldConfig, index: number) => updateField(store, item, index), [store]);
+
+    return <ColItem {...props} removeItem={removeItem} updateItem={updateItem} />;
 }

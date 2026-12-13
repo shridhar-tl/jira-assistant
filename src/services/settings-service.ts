@@ -1,3 +1,4 @@
+import { notifyLocalDataChange } from '@/common/local-data-change';
 import { SystemUserId, dateFormats, timeFormats, DefaultWorkingDays, DefaultStartOfDay, DefaultEndOfDay } from '@/constants';
 
 import { SettingsCategory } from '@types';
@@ -103,15 +104,18 @@ export default class SettingsService {
         return boards;
     };
 
-    deleteDashboard = (userId: number, id: string | number): Promise<void> =>
-        this.$storage.deleteSetting(userId, SettingsCategory.Dashboard, id as string);
+    deleteDashboard = async (userId: number, id: string | number): Promise<void> => {
+        await this.$storage.deleteSetting(userId, SettingsCategory.Dashboard, id as string);
+        notifyLocalDataChange();
+    };
 
     saveSetting = async (userId: number, category: SettingsCategory, name: string, value: any): Promise<void> => {
         if (value === undefined || value === null) {
-            return await this.$storage.deleteSetting(userId, category, name);
+            await this.$storage.deleteSetting(userId, category, name);
         } else {
-            return await this.$storage.addOrUpdateSetting({ userId, category, name, value });
+            await this.$storage.addOrUpdateSetting({ userId, category, name, value });
         }
+        notifyLocalDataChange();
     };
 
     saveGeneralSetting = (userId: number, name: string, value: any): Promise<void> =>

@@ -3,7 +3,8 @@ import classNames from 'classnames';
 import { Button, Checkbox, SelectButton, TextInput } from '@components';
 import type { ComponentEvent } from '@components';
 
-import { updateItemByPath } from '../../../store/pivot-config';
+import { useUpdateSelectedItem, type SelectedItem } from '../../../store/pivot-config';
+import { selectItem, usePivotStoreApi } from '../../../store/pivot-store';
 import type { PivotFieldConfig } from '../../../types';
 import { getDerivedItemFilter } from '../../../utils/derived-sources';
 import { getDefaultHeaderText } from '../../../utils/format-functions';
@@ -15,7 +16,7 @@ import QueryFilter from './filter-options/QueryFilter';
 import PropertyRow from './PropertyRow';
 
 interface ItemPropertiesProps {
-    selection: any;
+    selection: SelectedItem;
 }
 
 const sortOrderOptions = [
@@ -57,19 +58,21 @@ function getPlacementLabel(isRow: boolean, level: number, isGrouped: boolean) {
 }
 
 export default function ItemProperties({ selection }: ItemPropertiesProps) {
-    const { itemPath, item, isRow, level, selectItem } = selection;
+    const { item, isRow, level = 0 } = selection;
+    const store = usePivotStoreApi();
+    const updateItem = useUpdateSelectedItem();
 
     if (!item) {
         return null;
     }
 
-    const clearSelection = () => selectItem();
+    const clearSelection = () => selectItem(store);
     const isGrouped = item.enableGrouping || (!isRow && level === 0);
-    const DisplayOption = displayOptionComponent[item.schema?.type] || displayOptionComponent['any'];
+    const DisplayOption = displayOptionComponent[item.schema?.type || 'any'] || displayOptionComponent['any'];
     const itemFilter = item.schema?.derived ? getDerivedItemFilter(item.key) : undefined;
 
     const update = (changes: object) => {
-        updateItemByPath({ ...item, ...changes }, null, { args: { itemPath, isRow } });
+        updateItem({ ...item, ...changes });
     };
 
     return (
@@ -180,7 +183,7 @@ export default function ItemProperties({ selection }: ItemPropertiesProps) {
                         </PropertyRow>
                     )}
 
-                    {isGrouped && <QueryFilter filterText={item.filter} item={item} isRow={isRow} />}
+                    {isGrouped && <QueryFilter filterText={item.filter} item={item} />}
                 </div>
             </div>
         </div>

@@ -6,13 +6,8 @@ import type { UserGroup } from '@types';
 
 import { DateTimePicker, MultiValueText } from '@controls';
 
-import {
-    isParameterOption,
-    isSprintsParameterValue,
-    isUserGroup,
-    setParameterValue,
-    useReportParameters,
-} from '../../../store/report-parameters';
+import { usePivotStore, usePivotStoreApi } from '../../../store/pivot-store';
+import { isParameterOption, isSprintsParameterValue, isUserGroup, setParameterValue } from '../../../store/report-parameters';
 import type { DateRangeSelection, ParameterOption, ReportParameter, ReportParameterValue } from '../../../types';
 import { fromPickerValue, toPickerValue } from '../../../utils/date-range';
 
@@ -31,7 +26,8 @@ const booleanOptions = [
 ];
 
 export default function ParameterControl({ paramKey }: ParameterControlProps) {
-    const param = useReportParameters(({ parameters }) => parameters[paramKey]);
+    const store = usePivotStoreApi();
+    const param = usePivotStore(({ parameters }) => parameters[paramKey]);
     const kind = useMemo(() => (param ? getParameterKind(param) : 'text'), [param]);
     const isArray = !!param?.isArray;
     const loadOptions = useMemo(() => getOptionsLoader(kind), [kind]);
@@ -41,7 +37,7 @@ export default function ParameterControl({ paramKey }: ParameterControlProps) {
     }
 
     const { value } = param;
-    const setValue = (newValue?: ReportParameterValue) => setParameterValue(paramKey, newValue);
+    const setValue = (newValue?: ReportParameterValue) => setParameterValue(store, paramKey, newValue);
 
     if (kind === 'user' && isArray) {
         return <UserGroupsParameter value={asUserGroups(value)} onChange={setValue} />;

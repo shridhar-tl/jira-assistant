@@ -33,6 +33,7 @@ const config = {
             youtubeHelp: !isPluginBuild,
             devUpdates: !isPluginBuild,
             jiraUpdates: true,
+            moreTools: !isPluginBuild,
         },
         dashboard: {
             manageBoard: true,
@@ -45,6 +46,7 @@ const config = {
         common: {
             analytics: !isPluginBuild,
             allowWebVersion: !isPluginBuild,
+            ratingPrompt: true,
         },
     },
     settings: {

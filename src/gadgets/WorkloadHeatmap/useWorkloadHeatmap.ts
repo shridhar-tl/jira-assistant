@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { loadHeatmapSchedule } from '@/pages/planning/shared/heatmap-schedule';
+import { recordRatingIssue, recordRatingSuccess } from '@/stores/rating-prompt-store';
 
 import { inject } from '@services';
 
@@ -101,10 +102,12 @@ export default function useWorkloadHeatmap(settings: WorkloadHeatmapSettings): W
             .then((result) => {
                 if (requestId === requestIdRef.current) {
                     setDataset(result);
+                    recordRatingSuccess();
                 }
             })
             .catch((err: unknown) => {
                 console.error('Failed to load workload heatmap data:', err);
+                recordRatingIssue();
                 if (requestId === requestIdRef.current) {
                     setDataset(null);
                     setError(loadErrorMessage);

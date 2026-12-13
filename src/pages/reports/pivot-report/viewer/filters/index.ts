@@ -3,9 +3,8 @@ import moment from 'moment';
 import { normalizeTypeWithOptions } from '@/display-controls';
 
 import { parseWhereClause } from '../../editor/controls/config/filter-options/validators';
-import { useReportParameters } from '../../store/report-parameters';
 import type { ReportParameters } from '../../types';
-import { useFieldsList } from '../../utils/fields';
+import { fieldsListStore } from '../../utils/fields';
 
 import * as functions from './functions';
 
@@ -44,12 +43,11 @@ const functionsMap: Record<string, FilterFunction> = Object.keys(functions).redu
     return result;
 }, {});
 
-export function getFilterFunction(filterText?: string) {
+export function getFilterFunction(filterText: string | undefined, parameters: ReportParameters) {
     if (!filterText?.trim()) {
         return;
     }
-    const { fieldsMap } = useFieldsList.getState();
-    const { parameters } = useReportParameters.getState();
+    const { fieldsMap } = fieldsListStore.getState(true);
 
     const scope: Scope = { fieldsMap, parameters };
 

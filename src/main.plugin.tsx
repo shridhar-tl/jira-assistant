@@ -25,6 +25,7 @@ const TeamWorklogGadget = lazy(() => import('./jcloud/gadgets/team-worklog'));
 const WorkloadHeatmapWidget = lazy(() => import('./jcloud/gadgets/workload-heatmap'));
 const TimeInStatusWidget = lazy(() => import('./jcloud/gadgets/time-in-status'));
 const SprintCapacityWidget = lazy(() => import('./jcloud/gadgets/sprint-capacity'));
+const PivotReportWidget = lazy(() => import('./jcloud/gadgets/pivot-report'));
 const IssueGlance = lazy(() => import('./jcloud/issue-glance'));
 
 const fallback = <BlockLoading text="Loading... Please wait..." />;
@@ -41,6 +42,7 @@ const dashboardItems: Record<string, LazyExoticComponent<ComponentType<Dashboard
     [dashboardModuleKeys.workloadHeatmap.widget]: WorkloadHeatmapWidget,
     [dashboardModuleKeys.timeInStatus.widget]: TimeInStatusWidget,
     [dashboardModuleKeys.sprintCapacity.widget]: SprintCapacityWidget,
+    [dashboardModuleKeys.pivotReport.widget]: PivotReportWidget,
 };
 
 (async function () {

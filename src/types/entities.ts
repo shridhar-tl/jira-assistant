@@ -415,7 +415,7 @@ export interface IssueStatusHistory {
 
 export interface AppSetting {
     userId: number;
-    category: SettingsCategory[keyof SettingsCategory];
+    category: `${SettingsCategory}`;
     name: string;
     value: any;
     _ts?: number;
@@ -531,7 +531,7 @@ export interface Session {
 export interface SavedFilter {
     id?: number;
     queryName: string;
-    createdBy: string;
+    createdBy: number;
     jql?: string;
     fields?: string[];
     _ts?: number;

@@ -15,6 +15,7 @@ export const dashboardModuleKeys = {
     workloadHeatmap: { widget: 'ja-workload-heatmap' },
     timeInStatus: { widget: 'ja-time-in-status' },
     sprintCapacity: { widget: 'ja-sprint-capacity' },
+    pivotReport: { widget: 'ja-pivot-report' },
 } as const;
 
 const widgetModuleKeys = new Set<string>(Object.values(dashboardModuleKeys).map((keys) => keys.widget));

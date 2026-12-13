@@ -1,3 +1,4 @@
+import { notifyLocalDataChange } from '@/common/local-data-change';
 import { ContactUsUrl } from '@/constants';
 import { assertJiraUserProfile, getUserName } from '@/utils';
 
@@ -82,6 +83,7 @@ export default class UserService {
         );
 
         await this.$storage.bulkPutSettings(settingsArr);
+        notifyLocalDataChange();
     }
 
     async getUsersList(): Promise<any[]> {

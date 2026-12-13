@@ -1,3 +1,4 @@
+import { notifyLocalDataChange } from '@/common/local-data-change';
 import { EventCategory } from '@/constants';
 
 import type AnalyticsService from './analytics-service';
@@ -37,12 +38,13 @@ export default class ReportService {
         this.$analytics = $analytics;
     }
 
-    deleteSavedQuery(ids: number[]): Promise<void> {
-        return this.$storage.deleteReportsWithIds(ids);
+    async deleteSavedQuery(ids: number[]): Promise<void> {
+        await this.$storage.deleteReportsWithIds(ids);
+        notifyLocalDataChange();
     }
 
     deleteReport(reportId: number): Promise<void> {
-        return this.$storage.deleteReportsWithIds([reportId]);
+        return this.deleteSavedQuery([reportId]);
     }
 
     async exportQueries(ids: number[]): Promise<boolean> {
@@ -123,6 +125,8 @@ export default class ReportService {
             finalReportId = await this.$storage.addReport(query);
             eventName = 'Report created';
         }
+
+        notifyLocalDataChange();
 
         if (noTrack !== true) {
             this.$analytics.trackEvent(eventName, EventCategory.UserActions, query.advanced ? 'Report builder' : 'Custom report');

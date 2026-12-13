@@ -4,6 +4,8 @@ import { Link } from 'react-router';
 
 import classNames from 'classnames';
 
+import { Badge } from '@components';
+
 export type SidebarFooterTone = 'accent' | 'red';
 
 interface SidebarFooterActionProps {
@@ -15,6 +17,7 @@ interface SidebarFooterActionProps {
     to?: string;
     onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void;
     hasPopup?: boolean;
+    isHighlighted?: boolean;
 }
 
 const toneClasses: Record<SidebarFooterTone, { idle: string; active: string }> = {
@@ -28,7 +31,17 @@ const toneClasses: Record<SidebarFooterTone, { idle: string; active: string }> =
     },
 };
 
-function SidebarFooterAction({ icon, label, tone = 'accent', isActive, isHidden, to, onClick, hasPopup }: SidebarFooterActionProps) {
+function SidebarFooterAction({
+    icon,
+    label,
+    tone = 'accent',
+    isActive,
+    isHidden,
+    to,
+    onClick,
+    hasPopup,
+    isHighlighted,
+}: SidebarFooterActionProps) {
     const className = classNames(
         'group/action relative flex items-center shrink-0 h-8 p-0 m-0 border-0 rounded-full no-underline cursor-pointer select-none',
         'transition-[background-color,box-shadow,opacity,visibility] duration-200',
@@ -50,6 +63,7 @@ function SidebarFooterAction({ icon, label, tone = 'accent', isActive, isHidden,
                         isActive ? toneClasses[tone].active : ['text-(--sidebar-icon)', toneClasses[tone].idle],
                     )}
                 />
+                {isHighlighted && <Badge dot pulse color="danger" ariaLabel="New" className="absolute top-1 left-5 pointer-events-none" />}
             </span>
             <span
                 className={classNames(

@@ -4,6 +4,7 @@ import { useShallow } from 'zustand/react/shallow';
 
 
 import { Dialog } from '@/dialogs/CommonDialog';
+import { recordRatingIssue, recordRatingSuccess } from '@/stores/rating-prompt-store';
 
 import { inject } from '@services';
 
@@ -164,8 +165,10 @@ function BulkImportIssue() {
             const message = getImportResultMessage(imported, failed);
             if (failed) {
                 $message.warning(message);
+                recordRatingIssue();
             } else {
                 $message.success(message);
+                recordRatingSuccess();
             }
         });
     }, [stats, importSelected, $message]);

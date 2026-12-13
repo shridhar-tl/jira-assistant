@@ -10,9 +10,8 @@ import { inject } from '@services';
 
 import { useEscapeLayer } from '@components';
 
-import { isAppBuild, isExtnBuild } from '../constants/build-info';
 import { EventCategory } from '../constants/settings';
-import { JAWebRootUrl } from '../constants/urls';
+import { getYoutubeEmbedUrl } from '../utils/youtube';
 
 interface VideoInfo {
     videoId: string;
@@ -39,17 +38,11 @@ interface YoutubeVideoProps {
     onHide?: () => void;
 }
 
-const useRelayPlayer = isExtnBuild || isAppBuild;
 const playerPermissions = 'accelerometer; autoplay; clipboard-write; encrypted-media; fullscreen; gyroscope; picture-in-picture; web-share';
 
 function getVideoUrl(video: VideoInfo, analytics: Pick<AnalyticsService, 'trackEvent'>, event?: string): string {
     analytics.trackEvent(event || 'Video help viewed', EventCategory.HeaderActions, `Video Help: ${video.module}`);
-
-    if (useRelayPlayer) {
-        return `${JAWebRootUrl}/video-player.html?${new URLSearchParams({ v: video.videoId }).toString()}`;
-    }
-
-    return `https://www.youtube.com/embed/${video.videoId}?${new URLSearchParams({ rel: '0', autoplay: '1', cc_load_policy: '1' }).toString()}`;
+    return getYoutubeEmbedUrl(video.videoId);
 }
 
 function findVideoIndex(pathname: string): number {

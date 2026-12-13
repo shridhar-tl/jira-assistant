@@ -1,3 +1,5 @@
+import { recordRatingSuccess } from '@/stores/rating-prompt-store';
+
 import { inject } from '@services';
 
 import { featurePropertyKey } from '../shared/constants';
@@ -182,6 +184,7 @@ export async function savePlanDocument(doc: PiDocument): Promise<boolean> {
         if (current?.id === saved.id) {
             await refreshTrackedIssues();
         }
+        recordRatingSuccess();
         return true;
     } catch (err) {
         showError(getJiraErrorMessage(err), 'Unable to save the plan');

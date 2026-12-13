@@ -3,7 +3,7 @@ import path from 'path';
 
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import { fluxoUiSource } from 'fluxo-ui/vite-plugin';
+import { bundleReport, fluxoUiSource } from 'fluxo-ui/vite-plugin';
 import { defineConfig, loadEnv, build as viteBuild, type Plugin } from 'vite';
 import { createHtmlPlugin } from 'vite-plugin-html';
 import mkcert from 'vite-plugin-mkcert';
@@ -344,6 +344,11 @@ export default defineConfig(({ command }) => ({
         }),
         htmlPlugin as any,
         extnExtrasBuilder(),
+        bundleReport({
+            enabled: false,
+            outputPath: `reports/bundle-report-${buildMode.toLowerCase() || 'extn'}.html`,
+            title: `Jira Assistant bundle (${buildMode || 'EXTN'})`,
+        }),
     ],
     resolve: {},
     define: {

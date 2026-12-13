@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { TextArea } from '@components';
 import type { ComponentEvent } from '@components';
 
-import { updateItemByPath, useSelectedItemConfig } from '../../../../store/pivot-config';
+import { useUpdateSelectedItem } from '../../../../store/pivot-config';
 import type { PivotFieldConfig } from '../../../../types';
 import { useFieldsList } from '../../../../utils/fields';
 import PropertyRow from '../PropertyRow';
@@ -13,7 +13,6 @@ import { validateFilterText } from './validators';
 interface QueryFilterProps {
     filterText?: string;
     item: PivotFieldConfig;
-    isRow?: boolean;
 }
 
 interface FilterExample {
@@ -33,8 +32,8 @@ const filterExamples: FilterExample[] = [
 const filterHelpText =
     'Only the issues matching this filter are included under this field. Use the copy icon in the fields list to copy a field name.';
 
-export default function QueryFilter({ filterText, item, isRow }: QueryFilterProps) {
-    const { itemPath } = useSelectedItemConfig();
+export default function QueryFilter({ filterText, item }: QueryFilterProps) {
+    const updateItem = useUpdateSelectedItem();
     const fieldsMap = useFieldsList((f) => f.fieldsMap);
 
     const validation = useMemo(
@@ -43,7 +42,7 @@ export default function QueryFilter({ filterText, item, isRow }: QueryFilterProp
     );
 
     const handleChange = ({ value }: ComponentEvent<string>) => {
-        updateItemByPath({ ...item, filter: value }, null, { args: { itemPath, isRow } });
+        updateItem({ ...item, filter: value });
     };
 
     const error = validation && !validation.isValid ? validation.errorMessage : undefined;

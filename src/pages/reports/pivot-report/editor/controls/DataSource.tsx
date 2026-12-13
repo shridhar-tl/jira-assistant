@@ -1,7 +1,5 @@
 import { useCallback, type ReactNode } from 'react';
 
-import { useShallow } from 'zustand/react/shallow';
-
 import JQLEditor from '@/jira-controls/JQLEditor';
 
 import {
@@ -21,14 +19,8 @@ import {
 
 import type { RapidView } from '@components/shared/RapidViewList';
 
-import {
-    updateDataSourceType,
-    updateJQL,
-    updateSprintBoards,
-    updateSprintSelection,
-    updateSprintsParameter,
-    usePivotConfig,
-} from '../../store/pivot-config';
+import { updateDataSourceType, updateJQL, updateSprintBoards, updateSprintSelection, updateSprintsParameter } from '../../store/pivot-config';
+import { usePivotStore, usePivotStoreApi } from '../../store/pivot-store';
 import { jqlDataSource, sprintDataSource, type PivotDataSourceType } from '../../types';
 
 interface DataSourceProps {
@@ -75,29 +67,35 @@ function SourceField({ label, helpText, error, children }: SourceFieldProps) {
 }
 
 export default function DataSource({ onDone }: DataSourceProps) {
-    const { jql, dataSourceType, sprintBoards, sprintSelection, sprintsParameter } = usePivotConfig(
-        useShallow(({ jql, dataSourceType, sprintBoards, sprintSelection, sprintsParameter }) => ({
+    const store = usePivotStoreApi();
+    const { jql, dataSourceType, sprintBoards, sprintSelection, sprintsParameter } = usePivotStore(
+        ({ definition: { jql, dataSourceType, sprintBoards, sprintSelection, sprintsParameter } }) => ({
             jql,
             dataSourceType,
             sprintBoards,
             sprintSelection,
             sprintsParameter,
-        })),
+        }),
+        true,
     );
 
     const isSprintSource = dataSourceType === sprintDataSource;
     const hasSprintsSelected = getSelectedBoardIds(sprintSelection).length > 0;
     const isSourceValid = isSprintSource ? !!sprintsParameter || hasSprintsSelected : (jql?.trim().length || 0) >= minJqlLength;
 
-    const handleBoardsChange = useCallback((value: RapidView | RapidView[] | null) => updateSprintBoards(toSelectedBoards(value)), []);
+    const handleBoardsChange = useCallback(
+        (value: RapidView | RapidView[] | null) => updateSprintBoards(store, toSelectedBoards(value)),
+        [store],
+    );
+    const handleJqlChange = useCallback((value: string) => updateJQL(store, value), [store]);
 
     const handleSprintChange = useCallback(
         (selection: SprintSelectionMap) => {
             if (!isSameSprintSelection(selection, sprintSelection)) {
-                updateSprintSelection(selection);
+                updateSprintSelection(store, selection);
             }
         },
-        [sprintSelection],
+        [store, sprintSelection],
     );
 
     return (
@@ -111,7 +109,7 @@ export default function DataSource({ onDone }: DataSourceProps) {
                 <SelectButton
                     items={dataSourceOptions}
                     value={String(dataSourceType)}
-                    onChange={(e) => updateDataSourceType(Number(e.value) as PivotDataSourceType)}
+                    onChange={(e) => updateDataSourceType(store, Number(e.value) as PivotDataSourceType)}
                     variant="segmented"
                     fullWidth
                     required
@@ -124,7 +122,7 @@ export default function DataSource({ onDone }: DataSourceProps) {
                     <SourceField label="Choose sprints while generating the report" helpText={sprintsOnRunHelpText}>
                         <InputSwitch
                             checked={!!sprintsParameter}
-                            onChange={(e) => updateSprintsParameter(e.value ? { range: 0 } : undefined)}
+                            onChange={(e) => updateSprintsParameter(store, e.value ? { range: 0 } : undefined)}
                             onLabel="Yes"
                             offLabel="No"
                             ariaLabel="Choose sprints while generating the report"
@@ -136,7 +134,7 @@ export default function DataSource({ onDone }: DataSourceProps) {
                             <Dropdown
                                 value={sprintsParameter.range}
                                 options={defaultRangeOptions}
-                                onChange={(e) => updateSprintsParameter({ range: Number(e.value) })}
+                                onChange={(e) => updateSprintsParameter(store, { range: Number(e.value) })}
                             />
                         </SourceField>
                     )}
@@ -183,7 +181,7 @@ export default function DataSource({ onDone }: DataSourceProps) {
                 }
             >
                 <div className="w-full min-w-0">
-                    <JQLEditor jql={jql} plugged onChange={updateJQL} />
+                    <JQLEditor jql={jql} plugged onChange={handleJqlChange} />
                 </div>
             </SourceField>
 

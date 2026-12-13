@@ -1,4 +1,4 @@
-import { create } from 'zustand';
+import { useCallback } from 'react';
 
 import { getOrderByClause, joinJql, stripOrderBy } from '@/gadgets/shared/jira-query-utils';
 import { getPathValue } from '@/utils/helpers';
@@ -16,111 +16,92 @@ import {
 import {
     jqlDataSource,
     sprintDataSource,
-    type DateRangeSelection,
     type PivotDataSourceType,
     type PivotFieldConfig,
     type PivotReportDefinition,
-    type ReportData,
     type SprintsParameterConfig,
 } from '../types';
+import { normalizeDateRange } from '../utils/date-range';
 import { getQueryFieldsForKey } from '../utils/derived-sources';
 import { applyJqlParameters } from '../utils/jql-parameters';
 import { getDefaultSprintBoards, sprintsParameterKey } from '../utils/sprints-parameter';
 
-import { isSprintsParameterValue, useReportParameters } from './report-parameters';
+import {
+    getBlankReportDefinition,
+    getDefinition,
+    getPivotState,
+    updateDefinition,
+    usePivotStore,
+    usePivotStoreApi,
+    type PivotStore,
+} from './pivot-store';
+import { isSprintsParameterValue } from './report-parameters';
 
-interface ReportDataState {
-    showParameters: boolean;
-    isFetching: boolean;
-    isLoadingReport?: boolean;
-    reportData?: ReportData;
-    reportErrors?: string[];
+export interface SelectedItem {
+    item?: PivotFieldConfig;
+    itemPath?: string;
+    isRow?: boolean;
+    level?: number;
 }
 
-interface FieldFilterState {
-    searchText: string;
-    setSearchText: (text: string) => void;
-}
+export function useSelectedItem(): SelectedItem {
+    const { itemPath, level } = usePivotStore(({ selectedItem }) => selectedItem);
+    const item = usePivotStore(({ definition }) => (itemPath ? (getPathValue(definition, itemPath) as PivotFieldConfig | undefined) : undefined));
 
-interface SelectedItemState {
-    itemPath: string | null;
-    level: number;
-    selectItem: (itemPath?: string, level?: number) => void;
-}
-
-export const useReportData = create<ReportDataState>(() => ({
-    showParameters: false,
-    isFetching: false,
-}));
-
-export const useFieldFilterText = create<FieldFilterState>((set) => ({
-    searchText: '',
-    setSearchText: (text: string) => set({ searchText: text }),
-}));
-
-export const usePivotConfig = create<PivotReportDefinition>(() => getBlankReportDefinition());
-
-export const useSelectedItemConfig = create<SelectedItemState>((set) => ({
-    itemPath: null,
-    level: 0,
-    selectItem: (itemPath?: string, level: number = 0) => set({ itemPath: itemPath || null, level }),
-}));
-
-export function useSelectedItem() {
-    const { itemPath, level, selectItem } = useSelectedItemConfig();
-
-    const item = usePivotConfig((state) => {
-        if (!itemPath) {
-            return null;
-        }
-
-        return getPathValue(state, itemPath);
-    });
-
-    if (!item) {
+    if (!item || !itemPath) {
         return {};
     }
 
     const isRow = !item.colGroup && !level;
 
-    return { item, itemPath, isRow, level, selectItem };
+    return { item, itemPath, isRow, level };
 }
 
-export function updateItemByPath(item: any, _: any, { args }: any) {
-    const { itemPath } = args;
-    const state = usePivotConfig.getState();
-    const newState = setPathValue(state, itemPath, item);
-    const { fields } = newState;
+export function useUpdateSelectedItem() {
+    const store = usePivotStoreApi();
+    const itemPath = usePivotStore(({ selectedItem }) => selectedItem.itemPath);
 
-    usePivotConfig.setState({ fields });
+    return useCallback(
+        (item: PivotFieldConfig) => {
+            if (itemPath) {
+                const { fields } = setPathValue(getDefinition(store), itemPath, item) as PivotReportDefinition;
+                updateDefinition(store, { fields });
+            }
+        },
+        [store, itemPath],
+    );
 }
 
-export function updateJQL(jql: string) {
-    usePivotConfig.setState(() => ({ jql }));
+export function updateJQL(store: PivotStore, jql: string) {
+    updateDefinition(store, { jql });
 }
 
-export function updateDataSourceType(dataSourceType: PivotDataSourceType) {
-    const { sprintBoards } = usePivotConfig.getState();
+export function updateDataSourceType(store: PivotStore, dataSourceType: PivotDataSourceType) {
+    const { sprintBoards } = getDefinition(store);
 
     if (dataSourceType === sprintDataSource && !sprintBoards.length) {
-        usePivotConfig.setState({ dataSourceType, sprintBoards: getDefaultSprintBoards() });
+        updateDefinition(store, { dataSourceType, sprintBoards: getDefaultSprintBoards() });
     } else {
-        usePivotConfig.setState({ dataSourceType });
+        updateDefinition(store, { dataSourceType });
     }
 }
 
-export function updateSprintBoards(boards: AgileBoard[]) {
-    const { sprintBoards, sprintSelection } = usePivotConfig.getState();
+export function updateSprintBoards(store: PivotStore, boards: AgileBoard[]) {
+    const { sprintBoards, sprintSelection } = getDefinition(store);
 
-    usePivotConfig.setState({ sprintBoards: boards, sprintSelection: syncBoardSelection(sprintBoards, sprintSelection, boards) });
+    updateDefinition(store, { sprintBoards: boards, sprintSelection: syncBoardSelection(sprintBoards, sprintSelection, boards) });
 }
 
-export function updateSprintSelection(sprintSelection: SprintSelectionMap) {
-    usePivotConfig.setState({ sprintSelection });
+export function updateSprintSelection(store: PivotStore, sprintSelection: SprintSelectionMap) {
+    updateDefinition(store, { sprintSelection });
 }
 
-export function updateSprintsParameter(sprintsParameter?: SprintsParameterConfig) {
-    usePivotConfig.setState({ sprintsParameter });
+export function updateSprintsParameter(store: PivotStore, sprintsParameter?: SprintsParameterConfig) {
+    updateDefinition(store, { sprintsParameter });
+}
+
+export function updateColumnWidths(store: PivotStore, columnWidths: Record<string, number> | undefined) {
+    updateDefinition(store, { columnWidths });
 }
 
 export function getGroupItem(item: PivotFieldConfig) {
@@ -129,9 +110,7 @@ export function getGroupItem(item: PivotFieldConfig) {
     return { id, key, name, schema };
 }
 
-export function getQueryFields(fieldsMap: Record<string, boolean> = {}, derivedKeys?: Set<string>) {
-    const { fields } = usePivotConfig.getState();
-
+export function getQueryFields(fields: PivotFieldConfig[], fieldsMap: Record<string, boolean> = {}, derivedKeys?: Set<string>) {
     mapFieldsList(fieldsMap, fields, derivedKeys);
 
     return Object.keys(fieldsMap);
@@ -140,9 +119,9 @@ export function getQueryFields(fieldsMap: Record<string, boolean> = {}, derivedK
 /**
  * Returns undefined when none of the selected sprints are available, as no issues can match such a selection.
  */
-export async function getIssueSearchJql(): Promise<string | undefined> {
-    const { dataSourceType, jql, sprintSelection, sprintsParameter } = usePivotConfig.getState();
-    const { parameters } = useReportParameters.getState();
+export async function getIssueSearchJql(store: PivotStore): Promise<string | undefined> {
+    const { definition, parameters } = getPivotState(store);
+    const { dataSourceType, jql, sprintSelection, sprintsParameter } = definition;
     const userJql = applyJqlParameters(jql?.trim() || '', parameters);
 
     if (dataSourceType !== sprintDataSource) {
@@ -160,18 +139,6 @@ export async function getIssueSearchJql(): Promise<string | undefined> {
     const filterJql = joinJql([sprintJql, stripOrderBy(userJql)]);
 
     return orderBy ? `${filterJql} ${orderBy}` : filterJql;
-}
-
-export function getBlankReportDefinition(): PivotReportDefinition {
-    return {
-        queryName: 'New Report',
-        reportType: 'pivot',
-        dataSourceType: jqlDataSource,
-        jql: '',
-        sprintBoards: [],
-        sprintSelection: {},
-        fields: [],
-    };
 }
 
 export function normalizeReportDefinition({ parameters: _, ...report }: PivotReportDefinition & { parameters?: unknown }): PivotReportDefinition {
@@ -213,13 +180,6 @@ function normalizeField(field: PivotFieldConfig): PivotFieldConfig {
         ...(dateRange && { dateRange }),
         ...(Array.isArray(subItems) && { subItems: subItems.map(normalizeField) }),
     };
-}
-
-function normalizeDateRange(value: unknown): DateRangeSelection | undefined {
-    const range = Array.isArray(value) ? { fromDate: value[0], toDate: value[1] } : (value as Partial<DateRangeSelection> | undefined);
-    const { fromDate, toDate } = range || {};
-
-    return fromDate && toDate ? { fromDate: new Date(fromDate), toDate: new Date(toDate) } : undefined;
 }
 
 function mapFieldsList(fieldsMap: Record<string, boolean>, items?: PivotFieldConfig[], derivedKeys?: Set<string>) {

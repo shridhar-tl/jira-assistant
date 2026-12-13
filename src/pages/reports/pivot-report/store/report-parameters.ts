@@ -1,11 +1,8 @@
-import { create } from 'zustand';
-
 import { getSelectedBoardIds } from '@components/shared/sprint-selector';
 
 import { getUserName } from '@utils/helpers';
 
 import type { UserGroup } from '@types';
-
 
 import type {
     ParameterOption,
@@ -15,31 +12,24 @@ import type {
     ReportParameterValue,
     SprintsParameterValue,
 } from '../types';
+import { normalizeDateRange } from '../utils/date-range';
 import { getInitialSprintsValue, sprintsParameterType } from '../utils/sprints-parameter';
 
-interface ReportParametersState {
-    parameters: ReportParameters;
-}
+import { getPivotState, type PivotStore } from './pivot-store';
 
-export const useReportParameters = create<ReportParametersState>(() => ({ parameters: {} }));
-
-export function resetReportParameters() {
-    useReportParameters.setState({ parameters: {} }, true);
-}
-
-export function setParameterValue(paramKey: string, value?: ReportParameterValue) {
-    const { parameters } = useReportParameters.getState();
+export function setParameterValue(store: PivotStore, paramKey: string, value?: ReportParameterValue) {
+    const { parameters } = getPivotState(store);
     const param = parameters[paramKey];
 
     if (!param) {
         return;
     }
 
-    useReportParameters.setState({ parameters: { ...parameters, [paramKey]: { ...param, value } } });
+    store.setState({ parameters: { ...parameters, [paramKey]: { ...param, value } } });
 }
 
-export function syncReportParameters(definitions: Record<string, ReportParameterDefinition>): boolean {
-    const { parameters: current } = useReportParameters.getState();
+export function syncReportParameters(store: PivotStore, definitions: Record<string, ReportParameterDefinition>): boolean {
+    const { parameters: current, savedParameterValues } = getPivotState(store);
     const parameters: ReportParameters = {};
     let hasMissingValues = false;
 
@@ -47,7 +37,9 @@ export function syncReportParameters(definitions: Record<string, ReportParameter
         const paramKey = definition.name.toLowerCase();
         const existing = current[paramKey];
         const param: ReportParameter =
-            existing && isSameDefinition(existing, definition) ? existing : { ...definition, value: getInitialValue(definition) };
+            existing && isSameDefinition(existing, definition)
+                ? existing
+                : { ...definition, value: restoreParameterValue(definition, savedParameterValues[paramKey]) ?? getInitialValue(definition) };
 
         if (isEmptyParameterValue(param.value)) {
             hasMissingValues = true;
@@ -56,9 +48,38 @@ export function syncReportParameters(definitions: Record<string, ReportParameter
         parameters[paramKey] = param;
     });
 
-    useReportParameters.setState({ parameters }, true);
+    store.setState({ parameters });
 
     return hasMissingValues;
+}
+
+export function getParameterValues(parameters: ReportParameters): Record<string, ReportParameterValue> {
+    return Object.fromEntries(
+        Object.entries(parameters)
+            .filter(([, { value }]) => !isEmptyParameterValue(value))
+            .map(([paramKey, { value }]) => [paramKey, value as ReportParameterValue]),
+    );
+}
+
+/**
+ * Values kept outside of the report, like in the settings of a dashboard gadget, have their dates serialized as string
+ */
+function restoreParameterValue({ type }: ReportParameterDefinition, value?: ReportParameterValue): ReportParameterValue | undefined {
+    if (isEmptyParameterValue(value)) {
+        return undefined;
+    }
+
+    if (type === 'daterange') {
+        return normalizeDateRange(value);
+    }
+
+    if (type === 'date' || type === 'datetime') {
+        const date = new Date(value as string | Date);
+
+        return Number.isNaN(date.getTime()) ? undefined : date;
+    }
+
+    return value;
 }
 
 const definitionProps: (keyof ReportParameterDefinition)[] = ['type', 'isArray', 'fieldKey', 'itemType', 'customType', 'jqlField', 'sprintRange'];

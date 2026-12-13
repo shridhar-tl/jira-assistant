@@ -1,6 +1,6 @@
-import { create } from 'zustand';
-
 import { inject } from '@services';
+
+import { create, createHook } from '@components/store';
 
 import type { JiraField, FieldGroup } from '../types';
 
@@ -9,15 +9,14 @@ interface FieldsListState {
     fieldsMap: Record<string, JiraField>;
 }
 
-export const useFieldsList = create<FieldsListState>(() => ({
-    fields: [],
-    fieldsMap: {},
-}));
+export const fieldsListStore = create<FieldsListState>(() => ({ fields: [], fieldsMap: {} }), [], { cloneState: false });
+
+export const useFieldsList = createHook(fieldsListStore);
 
 export async function fillFieldsList(): Promise<JiraField[]> {
     const fields = await getFieldsList();
 
-    useFieldsList.setState({
+    fieldsListStore.setState({
         fields: [
             { label: 'Native', items: fields.native },
             { label: 'Custom', items: fields.custom },

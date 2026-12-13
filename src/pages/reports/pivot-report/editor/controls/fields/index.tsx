@@ -9,7 +9,7 @@ import { TextInput } from '@components';
 
 import { Draggable } from '@controls';
 
-import { useFieldFilterText } from '../../../store/pivot-config';
+import { setFieldSearchText, usePivotStore, usePivotStoreApi } from '../../../store/pivot-store';
 import type { JiraField } from '../../../types';
 import { fillFieldsList, useFieldsList } from '../../../utils/fields';
 import { getFieldType } from '../../../viewer/common-utils';
@@ -67,7 +67,9 @@ export default function FieldsCollection() {
 }
 
 function SearchBox() {
-    const { searchText, setSearchText } = useFieldFilterText();
+    const store = usePivotStoreApi();
+    const searchText = usePivotStore(({ fieldSearchText }) => fieldSearchText);
+    const setSearchText = (text: string) => setFieldSearchText(store, text);
 
     return (
         <div className="border-b border-(--border-primary) p-3">
@@ -90,9 +92,9 @@ interface FieldsListProps {
 }
 
 function FieldsList({ fields, title }: FieldsListProps) {
-    const searchText = useFieldFilterText(({ searchText }) => searchText)
-        ?.trim()
-        ?.toLowerCase();
+    const searchText = usePivotStore(({ fieldSearchText }) => fieldSearchText)
+        .trim()
+        .toLowerCase();
     const items = useMemo(() => getFilteredFields(fields, searchText), [fields, searchText]);
 
     if (!items?.length) {

@@ -17,3 +17,10 @@ export function fromPickerValue({ value }: DateSelectedCallbackArg): DateRangeSe
 
     return fromDate && toDate ? { fromDate, toDate } : undefined;
 }
+
+export function normalizeDateRange(value: unknown): DateRangeSelection | undefined {
+    const range = Array.isArray(value) ? { fromDate: value[0], toDate: value[1] } : (value as Partial<DateRangeSelection> | undefined);
+    const { fromDate, toDate } = range || {};
+
+    return fromDate && toDate ? { fromDate: new Date(fromDate), toDate: new Date(toDate) } : undefined;
+}

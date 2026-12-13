@@ -87,10 +87,6 @@ export default function ReportInfo() {
                         </li>
                         <li className="flex gap-2">
                             <i className="fa fa-circle text-[4px] mt-2 text-emerald-400 shrink-0" />
-                            <span>Support for adding the Pivot Report as a gadget on your dashboard.</span>
-                        </li>
-                        <li className="flex gap-2">
-                            <i className="fa fa-circle text-[4px] mt-2 text-emerald-400 shrink-0" />
                             <span>Chart views based on report data for richer data visualization.</span>
                         </li>
                     </ul>

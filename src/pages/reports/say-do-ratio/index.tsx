@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 
 import { GadgetContainer, useBaseGadget } from '@/gadgets/BaseGadget';
+import { recordRatingIssue, recordRatingSuccess } from '@/stores/rating-prompt-store';
 
 import { Button } from '@components';
 
@@ -32,8 +33,10 @@ function SayDoRatioReport() {
                 }
             });
             setReportData(reportData);
+            recordRatingSuccess();
         } catch (err) {
             console.error('Failed to load say-do ratio report data:', err);
+            recordRatingIssue();
         } finally {
             setIsLoading(false);
             setProgress(undefined);

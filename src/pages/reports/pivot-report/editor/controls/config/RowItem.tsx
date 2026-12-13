@@ -3,7 +3,7 @@ import { useCallback } from 'react';
 import classNames from 'classnames';
 
 import { removeField } from '../../../store/field-actions';
-import { useSelectedItemConfig } from '../../../store/pivot-config';
+import { selectItem, usePivotStore, usePivotStoreApi } from '../../../store/pivot-store';
 import type { DragHandleProps } from '../../../types';
 
 import { getFieldSummary } from './field-summary';
@@ -17,17 +17,18 @@ interface RowConfigItemProps {
 }
 
 export default function RowConfigItem({ item, index, depth, dragProps: { dragRef } }: RowConfigItemProps) {
+    const store = usePivotStoreApi();
     const removeItem = useCallback(
         (e: React.MouseEvent) => {
             e.stopPropagation();
-            removeField(index);
+            removeField(store, index);
         },
-        [index],
+        [store, index],
     );
 
-    const { itemPath, selectItem } = useSelectedItemConfig();
+    const itemPath = usePivotStore(({ selectedItem }) => selectedItem.itemPath);
 
-    const itemSelected = useCallback(() => selectItem(`fields.${index}`, depth), [index, depth, selectItem]);
+    const itemSelected = useCallback(() => selectItem(store, `fields.${index}`, depth), [store, index, depth]);
 
     const isSelected = itemPath === `fields.${index}`;
 

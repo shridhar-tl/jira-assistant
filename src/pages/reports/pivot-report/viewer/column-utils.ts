@@ -1,5 +1,4 @@
-import { usePivotConfig } from '../store/pivot-config';
-import type { PivotFieldConfig } from '../types';
+import type { ColumnBuildContext, PivotFieldConfig } from '../types';
 import { getDefaultHeaderText } from '../utils/format-functions';
 
 import { getCellProps, getGroupKeyComparer, getIssueFilterFunction, isEmptyValue, noValueText } from './common-utils';
@@ -7,7 +6,7 @@ import { processComputeField } from './compute-field';
 import { getFilterFunction } from './filters';
 import { getIssuesGroupFunction } from './group-utils';
 
-export function processColumns(columns: any[], headerOpts: any, issues: any[], depth = -1): [number] | [number, any[]] {
+export function processColumns(columns: any[], headerOpts: ColumnBuildContext, issues: any[], depth = -1): [number] | [number, any[]] {
     if (!columns) {
         return [0];
     }
@@ -26,9 +25,9 @@ export function processColumns(columns: any[], headerOpts: any, issues: any[], d
     return [count, subItems];
 }
 
-function processColumn(col: any, headerOpts: any, issues: any[], depth: number, hasSiblings: boolean, processColumns: any): [number, any] {
-    const { header } = headerOpts;
-    const currentHeader = header[depth];
+function processColumn(col: any, headerOpts: ColumnBuildContext, issues: any[], depth: number, hasSiblings: boolean, processColumns: any): [number, any] {
+    const { header, parameters } = headerOpts;
+    const currentHeader: any[] = header[depth];
     const { key, subItems, name, headerText: customHeaderText, showTotal, showTotalFirst, ...otherProps } = col;
     const headerText = customHeaderText || getDefaultHeaderText(col);
     const cellProps = getCellProps(col);
@@ -56,7 +55,7 @@ function processColumn(col: any, headerOpts: any, issues: any[], depth: number, 
         return [0, valueObj];
     }
 
-    const filterFn = getFilterFunction(col.filter);
+    const filterFn = getFilterFunction(col.filter, parameters);
     if (filterFn) {
         issues = filterFn(issues);
     }
@@ -143,14 +142,13 @@ export function spanLeafHeaders(header: SpannedHeaderCell[][]) {
     });
 }
 
-export function getMaxDepth() {
-    const { fields } = usePivotConfig.getState();
+export function getMaxDepth(fields: PivotFieldConfig[]) {
     const columns = fields.filter((f) => f.colGroup);
 
     return columns.reduce((maxDepth, column) => Math.max(maxDepth, getColumnDepth(column, 1, false, true)), 1);
 }
 
-function generateTotalColumn(totalColumn: any, headerOpts: any, subItems: any[], depth: number, issues: any[]) {
+function generateTotalColumn(totalColumn: any, headerOpts: ColumnBuildContext, subItems: any[], depth: number, issues: any[]) {
     const [childCount, child] = processColumns(subItems, headerOpts, issues, depth);
 
     if (childCount) {

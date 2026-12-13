@@ -1,16 +1,27 @@
-import { useShallow } from 'zustand/react/shallow';
+import { useCallback } from 'react';
 
 import { Button } from '@components';
 
-import { useReportParameters } from '../../../store/report-parameters';
+import { getPivotState, usePivotStore, usePivotStoreApi } from '../../../store/pivot-store';
+import type { ReportParameters as ReportParameterMap } from '../../../types';
 import { generateReport } from '../../../viewer/generator';
 
-import ParameterControl from './ParameterControl';
+import ParameterFields from './ParameterFields';
 
-export default function ReportParameters() {
-    const paramKeys = useReportParameters(useShallow(({ parameters }) => Object.keys(parameters)));
+interface ReportParametersProps {
+    onSubmit?: (parameters: ReportParameterMap) => void;
+}
 
-    if (!paramKeys.length) {
+export default function ReportParameters({ onSubmit }: ReportParametersProps) {
+    const store = usePivotStoreApi();
+    const hasParameters = usePivotStore(({ parameters }) => Object.keys(parameters).length > 0);
+
+    const submit = useCallback(() => {
+        onSubmit?.(getPivotState(store).parameters);
+        generateReport(store);
+    }, [store, onSubmit]);
+
+    if (!hasParameters) {
         return null;
     }
 
@@ -20,30 +31,15 @@ export default function ReportParameters() {
                 <span className="fa fa-list-check text-(--primary-color)" />
                 <strong className="text-sm text-(--text-primary)">Provide values for the report parameters</strong>
             </div>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                {paramKeys.map((paramKey) => (
-                    <ParameterField key={paramKey} paramKey={paramKey} />
-                ))}
-            </div>
+            <ParameterFields />
             <div className="mt-4 flex sm:justify-end">
                 <Button
                     leftIcon={<span className="fa fa-play" />}
-                    onClick={generateReport}
+                    onClick={submit}
                     className="w-full justify-center sm:w-auto"
                     label="Generate report"
                 />
             </div>
-        </div>
-    );
-}
-
-function ParameterField({ paramKey }: { paramKey: string }) {
-    const name = useReportParameters(({ parameters }) => parameters[paramKey]?.name);
-
-    return (
-        <div className="flex min-w-0 flex-col gap-1.5">
-            <span className="text-xs font-semibold text-(--text-secondary)">{name}</span>
-            <ParameterControl paramKey={paramKey} />
         </div>
     );
 }

@@ -20,7 +20,7 @@ import { dashboardEventEmitter } from '../../gadgets/BaseGadget';
 import { AddGadget } from './components/AddGadget';
 import { DashboardHeader } from './components/DashboardHeader';
 import './Dashboard.css';
-import { getGadgetComponent } from './gadget-registry';
+import { getGadgetComponent, getGadgetIdentity } from './gadget-registry';
 
 interface GadgetAction {
     type: number;
@@ -80,7 +80,8 @@ export default function Dashboard() {
     const removeGadget = (gadgetName: string) => {
         if (!currentBoardRef.current) return;
         const updatedBoard = { ...currentBoardRef.current };
-        updatedBoard.widgets = (updatedBoard.widgets || []).filter((g: any) => g.name !== gadgetName);
+        const identity = getGadgetIdentity(gadgetName);
+        updatedBoard.widgets = (updatedBoard.widgets || []).filter((g: any) => getGadgetIdentity(g.name) !== identity);
         updateCurrentBoard(updatedBoard);
     };
 
