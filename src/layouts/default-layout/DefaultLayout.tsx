@@ -18,6 +18,7 @@ import AppContent from './AppContent';
 import DefaultHeader from './DefaultHeader';
 import MobileNavDrawer from './MobileNavDrawer';
 import NavSideBar from './NavSideBar';
+import RatingPrompt from './RatingPrompt';
 
 const showHeaderMenu = isPluginBuild;
 
@@ -128,6 +129,7 @@ export default function DefaultLayout() {
                         <AppContent />
                     </main>
                 </div>
+                <RatingPrompt />
             </div>
         </ContextMenuProvider>
     );

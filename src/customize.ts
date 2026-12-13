@@ -45,6 +45,7 @@ const config = {
         common: {
             analytics: !isPluginBuild,
             allowWebVersion: !isPluginBuild,
+            ratingPrompt: true,
         },
     },
     settings: {

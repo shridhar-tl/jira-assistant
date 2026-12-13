@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { recordRatingIssue, recordRatingSuccess } from '@/stores/rating-prompt-store';
+
 import { inject } from '@services';
 
 import { getErrorMessage } from '@utils/helpers';
@@ -76,6 +78,7 @@ export default function useTimeInStatus(settings: TimeInStatusSettings): TimeInS
         const result = await completeLoad(pending);
         if (requestId === requestIdRef.current) {
             setDataset(result);
+            recordRatingSuccess();
         }
     }, []);
 
@@ -87,6 +90,7 @@ export default function useTimeInStatus(settings: TimeInStatusSettings): TimeInS
             load(requestId)
                 .catch((err: unknown) => {
                     console.error('Failed to load time in status data:', err);
+                    recordRatingIssue();
                     if (requestId === requestIdRef.current) {
                         setDataset(null);
                         setError(getErrorMessage(err, loadErrorMessage));

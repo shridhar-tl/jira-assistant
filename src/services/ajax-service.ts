@@ -1,3 +1,5 @@
+import { recordRatingIssue } from '@/stores/rating-prompt-store';
+
 import { prepareUrlWithQueryString } from '@utils/helpers';
 
 import type AjaxRequestService from './ajax-request-service';
@@ -53,6 +55,10 @@ export default class AjaxService {
             }
             const { error, status } = e;
             let { statusText: response } = e;
+
+            if (!status || status === 401 || status >= 500) {
+                recordRatingIssue();
+            }
 
             if (!error && !response && status) {
                 response = `Server response was ${status}`;

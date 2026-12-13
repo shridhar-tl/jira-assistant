@@ -1,3 +1,5 @@
+import { recordRatingSuccess } from '@/stores/rating-prompt-store';
+
 import { inject } from '@services';
 
 import { notifyReportsListChanged } from '@components/ReportSelectList';
@@ -50,6 +52,7 @@ async function saveReportToDb(report: PivotReportDefinition) {
 
     const newId = await $report.saveQuery(report, true);
     notifyReportsListChanged();
+    recordRatingSuccess();
 
     if (id === newId) {
         return false;

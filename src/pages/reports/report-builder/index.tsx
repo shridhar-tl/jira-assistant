@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 
 import { GadgetContainer, useBaseGadget } from '@/gadgets/BaseGadget';
+import { recordRatingSuccess } from '@/stores/rating-prompt-store';
 
 import { inject } from '@services';
 
@@ -75,6 +76,7 @@ export default function ReportBuilderPage() {
             try {
                 const id = await savePageReport(queryName, asCopy);
                 $message.success('Report saved successfully');
+                recordRatingSuccess();
                 setSaveDialogOpen(false);
                 if (String(id) !== reportId) {
                     navigate(`${reportPath}/${id}`, { state: { keepEditing: true } satisfies BuilderNavigationState });

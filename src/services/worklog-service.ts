@@ -1,4 +1,5 @@
 import { ApiUrls, DummyWLId } from '@/constants';
+import { recordRatingSuccess } from '@/stores/rating-prompt-store';
 
 import {
     addDays,
@@ -287,6 +288,7 @@ export default class WorklogService {
         });
 
         await Promise.all(promises);
+        recordRatingSuccess();
         return sameObjects ? worklogs.map((w: any) => this.getWLCalendarEntry(w)) : this.getPendingWorklogs();
     }
 
@@ -608,6 +610,7 @@ export default class WorklogService {
             }
 
             await promise;
+            recordRatingSuccess();
             return this.getWLCalendarEntry(wl);
         } catch (err) {
             console.error('Error for ticket number', err);

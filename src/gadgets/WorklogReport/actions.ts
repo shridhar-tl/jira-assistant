@@ -1,5 +1,7 @@
 import { isToday } from 'date-fns';
 
+import { recordRatingSuccess } from '@/stores/rating-prompt-store';
+
 import type { Worklog } from '@types';
 
 import { getComponentFor } from '../../display-controls';
@@ -81,6 +83,7 @@ export function fetchData(setState: WorklogDispatch, getState: WorklogGetState) 
             if (reportSource) {
                 newState.reportSource = reportSource;
                 newState.reportLoaded = true;
+                recordRatingSuccess();
             } else if (!isSprint && state.dateRange?.fromDate && state.dateRange?.toDate) {
                 const { $message } = inject('MessageService');
                 $message.warning('No worklog information returned matching your filters', 'No data available');

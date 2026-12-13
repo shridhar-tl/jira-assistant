@@ -1,5 +1,7 @@
 import { memo, useEffect } from 'react';
 
+import { recordRatingIssue } from '@/stores/rating-prompt-store';
+
 import type MessageService from '@services/message-service';
 
 import { showSnackbar } from '@components';
@@ -16,6 +18,9 @@ const MessageBox = memo(function MessageBox({ $message }: MessageBoxProps) {
         }
 
         $message.onNewMessage(({ detail, summary, severity, life }) => {
+            if (severity === 'error') {
+                recordRatingIssue();
+            }
             showSnackbar(detail, summary || '', {
                 type: severity === 'warn' ? 'warning' : severity,
                 timeout: life,

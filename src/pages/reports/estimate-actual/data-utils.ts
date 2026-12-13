@@ -1,6 +1,7 @@
 import { addDays, endOfDay, format, startOfDay, subDays } from 'date-fns';
 
 import { EventCategory } from '@/constants/settings';
+import { recordRatingSuccess } from '@/stores/rating-prompt-store';
 import { getUserName } from '@/utils/helpers';
 
 import { inject } from '@services';
@@ -84,6 +85,7 @@ export async function fetchEstimateActualData(params: RefreshParams): Promise<Re
     const issues = await $jira.searchTickets(jql, ['worklog', 'project', 'parent', estimationField]);
 
     $analytics.trackEvent('Estimate report viewed', EventCategory.UserActions);
+    recordRatingSuccess();
 
     const flatData: FlatWorklogData[] = issues.flatten(
         {

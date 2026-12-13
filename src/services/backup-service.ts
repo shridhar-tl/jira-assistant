@@ -27,7 +27,7 @@ interface LogEntry {
     message: string;
 }
 
-const settingsToSkip = ['groups', 'disableDevNotification', 'enableAnalyticsLogging', 'enableExceptionLogging', 'jiraSync'];
+const settingsToSkip = ['groups', 'disableDevNotification', 'enableAnalyticsLogging', 'enableExceptionLogging', 'jiraSync', 'ratingPrompt'];
 
 export default class BackupService extends BaseService {
     static dependencies = ['StorageService', 'ReportService'];

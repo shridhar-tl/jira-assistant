@@ -1,5 +1,7 @@
 import { showFlag } from '@forge/bridge';
 
+import { recordRatingIssue } from '@/stores/rating-prompt-store';
+
 type FlagAppearance = 'success' | 'info' | 'warning' | 'error';
 
 export default class MessageService {
@@ -41,6 +43,7 @@ export default class MessageService {
             return;
         }
         this.lastErrorTime = curErrTime;
+        recordRatingIssue();
         this.show(message, title, 'error');
     }
 }

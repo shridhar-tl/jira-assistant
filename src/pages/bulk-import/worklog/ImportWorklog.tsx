@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import Papa from 'papaparse';
 
+import { recordRatingSuccess } from '@/stores/rating-prompt-store';
+
 import { inject } from '@services';
 
 import { Checkbox, Column, NoDataRow, ScrollableTable, TBody, THead, TRow } from '@components';
@@ -97,6 +99,7 @@ export default function ImportWorklogPage() {
     useEffect(() => {
         const uploadCompleted = () => {
             $message.info('Worklog upload completed');
+            recordRatingSuccess();
             setIsLoading(false);
             setSelectedCount('');
         };

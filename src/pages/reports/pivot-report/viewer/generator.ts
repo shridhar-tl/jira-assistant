@@ -1,3 +1,5 @@
+import { recordRatingIssue, recordRatingSuccess } from '@/stores/rating-prompt-store';
+
 import { getIssueSearchJql } from '../store/pivot-config';
 import { getDefinition, getPivotState, setReportOutput, type PivotStore } from '../store/pivot-store';
 import { syncReportParameters } from '../store/report-parameters';
@@ -69,6 +71,7 @@ export async function generateReport(store: PivotStore) {
         generateRowGroupBody(reportData, issues);
 
         setReportOutput(store, { reportData });
+        recordRatingSuccess();
     } catch (err: any) {
         if (isStale()) {
             return;
@@ -80,6 +83,7 @@ export async function generateReport(store: PivotStore) {
         }
 
         console.error('Error generating pivot report:- ', err);
+        recordRatingIssue();
         setReportOutput(store, { reportErrors });
     }
 }

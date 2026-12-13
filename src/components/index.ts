@@ -12,6 +12,7 @@ export {
     Button,
     Calendar,
     CalendarNavigation,
+    Card,
     Checkbox,
     Chips,
     ColorPicker,

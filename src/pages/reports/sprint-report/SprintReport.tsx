@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { RapidView } from '@/components/shared/RapidViewList';
 import { Sprint } from '@/components/shared/SprintList';
+import { recordRatingSuccess } from '@/stores/rating-prompt-store';
 
 import { inject } from '@services';
 
@@ -107,6 +108,7 @@ function SprintReport(props: BaseGadgetProps) {
         Promise.all(arr)
             .then((result): SprintReportData | Promise<SprintReportData> => {
                 $analytics.trackEvent('Sprint report viewed', EventCategory.UserActions);
+                recordRatingSuccess();
 
                 if (includeWorklogs) {
                     const ticketKeys = distinct(

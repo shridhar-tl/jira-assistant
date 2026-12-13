@@ -1,5 +1,7 @@
 import { addDays, format, subDays } from 'date-fns';
 
+import { recordRatingSuccess } from '@/stores/rating-prompt-store';
+
 import { inject } from '@services';
 
 import {
@@ -74,6 +76,7 @@ function showError(message: string, title = 'Planner') {
 function showSuccess(message: string) {
     const { $message } = inject('MessageService');
     $message.success(message);
+    recordRatingSuccess();
 }
 
 function createChangeId(): string {
