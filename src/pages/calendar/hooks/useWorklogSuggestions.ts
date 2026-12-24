@@ -47,12 +47,13 @@ function toBusyEntries(events: CalendarEvent[]): BusyEntry[] {
 }
 
 export function useWorklogSuggestions(enabled: boolean, events: CalendarEvent[], settings: CalendarSettings, callbacks: SuggestionCallbacks) {
-    const { $session, $settings, $worklog, $message, $analytics } = useService(
+    const { $session, $settings, $worklog, $message, $analytics, $holiday } = useService(
         'SessionService',
         'SettingsService',
         'WorklogService',
         'MessageService',
         'AnalyticsService',
+        'HolidayService',
     );
     const currentUser = $session.CurrentUser;
     const userId = $session.userId;
@@ -131,10 +132,11 @@ export function useWorklogSuggestions(enabled: boolean, events: CalendarEvent[],
             startOfDay: currentUser.startOfDay || DefaultStartOfDay,
             endOfDay: currentUser.endOfDay || DefaultEndOfDay,
             workingDays: currentUser.workingDays?.length ? currentUser.workingDays : DefaultWorkingDays,
+            isHoliday: $holiday.isCalendarHoliday,
             targetHours: minHours,
             dismissed,
         });
-    }, [enabled, range, settings.showWorklogs, activities, events, dismissed, currentUser]);
+    }, [enabled, range, settings.showWorklogs, activities, events, dismissed, currentUser, $holiday]);
 
     const suggestionEvents = useMemo(() => {
         const byDay = new Map<string, WorklogSuggestion[]>();

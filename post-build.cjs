@@ -13,7 +13,7 @@ const browsersList = ['chrome', 'edge', 'opera', 'firefox', 'firefox_selfhost'];
 const extensionOnlyRootFiles = ['api-pollyfill.js', 'content.js', 'menu.html', 'background.js', 'jira_cs.js', 'jira_cs.css'];
 
 // Files at the dist root that are hosted only by the web build (e.g. the video help relay player framed by extension and app builds).
-const webOnlyRootFiles = ['video-player.html'];
+const webOnlyRootFiles = ['video-player.html', 'robots.txt'];
 
 const buildMode = process.env.VITE_BUILD_MODE;
 console.log(`Build mode set to: ${buildMode}`);
@@ -170,9 +170,10 @@ function getFiles(path, files) {
 
 function deleteUnnecessaryFiles(allFilesList, printLogs) {
     const deleteFileTypes = /([.]txt|[.]svg)$/;
-    // Delete all the txt and svg files which are unnecessary
+    const filesToKeep = webOnlyRootFiles.map((file) => resolveBuildPath(file));
+    // Delete all the txt and svg files which are unnecessary, except web-only files (removed separately for other builds)
     deleteAllFiles(
-        allFilesList.filter((f) => deleteFileTypes.test(f)),
+        allFilesList.filter((f) => deleteFileTypes.test(f) && !filesToKeep.includes(path.resolve(f))),
         printLogs,
     );
 }

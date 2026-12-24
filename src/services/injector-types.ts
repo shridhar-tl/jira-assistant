@@ -10,6 +10,7 @@ import type CalendarService from './calendar-service';
 import type ConfigService from './config-service';
 import type DashboardService from './dashboard-service';
 import type DatabaseService from './database-service';
+import type HolidayService from './holiday-service';
 import type JiraAuthService from './jira-oauth-service';
 import type JiraService from './jira-service';
 import type JiraSyncService from './jira-sync-service';
@@ -45,6 +46,7 @@ export type ServiceTypes =
     | 'ConfigService'
     | 'DashboardService'
     | 'DatabaseService'
+    | 'HolidayService'
     | 'JiraAuthService'
     | 'JiraService'
     | 'JiraSyncService'
@@ -81,6 +83,7 @@ export interface ServiceReference {
     $config: ConfigService;
     $dashboard: DashboardService;
     $db: DatabaseService;
+    $holiday: HolidayService;
     $jAuth: JiraAuthService;
     $jira: JiraService;
     $jiraSync: JiraSyncService;
@@ -117,6 +120,7 @@ type ServiceNameToRef = {
     ConfigService: '$config';
     DashboardService: '$dashboard';
     DatabaseService: '$db';
+    HolidayService: '$holiday';
     JiraAuthService: '$jAuth';
     JiraService: '$jira';
     JiraSyncService: '$jiraSync';

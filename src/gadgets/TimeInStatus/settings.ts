@@ -170,7 +170,7 @@ function getPeriodKey({ periodMode, dateRange, sprintSelection }: TimeInStatusSe
  * Invalid hours fall back to a standard working day.
  */
 export function getWorkingTimeSettings(): WorkingTimeSettings {
-    const { $session } = inject('SessionService');
+    const { $session, $holiday } = inject('SessionService', 'HolidayService');
     const user = $session.CurrentUser;
     let dayStart = toTimeValue(user?.startOfDay, defaultDayStart);
     let dayEnd = toTimeValue(user?.endOfDay, defaultDayEnd);
@@ -182,6 +182,7 @@ export function getWorkingTimeSettings(): WorkingTimeSettings {
 
     return {
         workingDays: user?.workingDays?.length ? [...user.workingDays] : [...DefaultWorkingDays],
+        holidays: $holiday.getHolidays(),
         dayStart,
         dayEnd,
     };

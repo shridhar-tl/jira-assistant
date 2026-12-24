@@ -171,10 +171,14 @@ export default function useWorkloadHeatmap(settings: WorkloadHeatmapSettings): W
         };
     }, [scheduleBoardId, dataset, scheduleRange?.fromDate.getTime(), scheduleRange?.toDate.getTime()]);
 
-    const model = useMemo(
-        () => (dataset && rangeState ? buildHeatmapModel(dataset, settings, rangeState.range, getCapacityPerDay(), new Date(), schedule || undefined) : null),
-        [dataset, rangeState, settings, schedule],
-    );
+    const model = useMemo(() => {
+        if (!dataset || !rangeState) {
+            return null;
+        }
+        // The people schedule of a board has its own holidays
+        const isHoliday = schedule ? undefined : inject('HolidayService').$holiday.isCalendarHoliday;
+        return buildHeatmapModel(dataset, settings, rangeState.range, getCapacityPerDay(), new Date(), schedule || undefined, isHoliday);
+    }, [dataset, rangeState, settings, schedule]);
 
     const setOffset = useCallback(
         (value: number) => setNavigation({ mode: settingsRef.current.rangeMode, offset: Math.max(0, value) }),

@@ -11,6 +11,7 @@ import CalendarService from './calendar-service';
 import ConfigService from './config-service';
 import DashboardService from './dashboard-service';
 import DatabaseService from './database-service';
+import HolidayService from './holiday-service';
 import { AnalyticsServiceFake, injectable } from './index-common';
 import JiraAuthService from './jira-oauth-service';
 import JiraService from './jira-service';
@@ -59,6 +60,7 @@ export default function registerServices(): void {
     injectable(ConfigService, 'ConfigService', '$config');
     injectable(DashboardService, 'DashboardService', '$dashboard');
     injectable(DatabaseService, 'DatabaseService', '$db', { isSingleton: true });
+    injectable(HolidayService, 'HolidayService', '$holiday');
     injectable(JiraAuthService, 'JiraAuthService', '$jAuth', { isSingleton: true });
     injectable(JiraService, 'JiraService', '$jira');
     injectable(JiraSyncService, 'JiraSyncService', '$jiraSync', { isSingleton: true });

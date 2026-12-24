@@ -105,10 +105,13 @@ export default class OutlookCalendar extends OutlookCalendarBase {
         }
     }
 
-    async fetchEvents(eventsUrl: string): Promise<any> {
+    async fetchEvents(eventsUrl: string, silent?: boolean): Promise<any> {
         const authToken = await this.getToken();
 
         if (!authToken) {
+            if (silent) {
+                throw new Error('Unable to authenticate with Outlook');
+            }
             this.$message.error('Unable to authenticate with Outlook. You will have to reauthenticate from settings page.');
             return [];
         }

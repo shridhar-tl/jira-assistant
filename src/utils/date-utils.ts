@@ -345,7 +345,7 @@ export function getWeekNumber(date: Date): number {
 /**
  * Calculate working days between two dates
  */
-export function getDaysDiffForDateRange(fromDate: Date, toDate: Date, workingDays?: number[]): number {
+export function getDaysDiffForDateRange(fromDate: Date, toDate: Date, workingDays?: number[], isHoliday?: (date: Date) => boolean): number {
     // Convert toDate to Date object first (matching moment.js order)
     let toDateMoment = new Date(toDate);
 
@@ -363,6 +363,7 @@ export function getDaysDiffForDateRange(fromDate: Date, toDate: Date, workingDay
 
     // If workingDays is empty array, consider all days as working days
     const allWorking = workingDays.length === 0;
+    const isWorkingDay = (date: Date): boolean => (allWorking || workingDays.includes(date.getDay())) && !isHoliday?.(date);
 
     // If fromDate is after toDate, swap them (mutate the variables like moment.js does)
     if (fromDateMoment.getTime() > toDateMoment.getTime()) {
@@ -383,7 +384,7 @@ export function getDaysDiffForDateRange(fromDate: Date, toDate: Date, workingDay
 
     // If both dates are the same day
     if (isSameDay(fromDateMoment, toDateMoment)) {
-        if (allWorking || workingDays.includes(fromDateMoment.getDay())) {
+        if (isWorkingDay(fromDateMoment)) {
             return (toDateMoment.getTime() - fromDateMoment.getTime()) / (1000 * 60 * 60 * 24) || 0;
         } else {
             return 0;
@@ -396,7 +397,7 @@ export function getDaysDiffForDateRange(fromDate: Date, toDate: Date, workingDay
     let current = new Date(fromDateMoment);
 
     // First day (from fromDate to end of the day)
-    if (allWorking || workingDays.includes(current.getDay())) {
+    if (isWorkingDay(current)) {
         // Create end of day without mutating current (unlike moment.endOf which mutates)
         const endOfDay = new Date(current.getFullYear(), current.getMonth(), current.getDate(), 23, 59, 59, 999);
         const diff = (endOfDay.getTime() - current.getTime()) / (1000 * 60 * 60 * 24);
@@ -408,7 +409,7 @@ export function getDaysDiffForDateRange(fromDate: Date, toDate: Date, workingDay
 
     // Iterate through full days (matching moment.isBefore(toDate, 'day'))
     while (isBeforeDay(current, toDateMoment)) {
-        if (allWorking || workingDays.includes(current.getDay())) {
+        if (isWorkingDay(current)) {
             totalDays += 1;
         }
         // Move to next day
@@ -417,7 +418,7 @@ export function getDaysDiffForDateRange(fromDate: Date, toDate: Date, workingDay
 
     // Last day (from start of the day to toDate)
     if (isSameDay(current, toDateMoment)) {
-        if (allWorking || workingDays.includes(current.getDay())) {
+        if (isWorkingDay(current)) {
             const startOfDay = new Date(current.getFullYear(), current.getMonth(), current.getDate(), 0, 0, 0, 0);
             const diff = (toDateMoment.getTime() - startOfDay.getTime()) / (1000 * 60 * 60 * 24);
             totalDays += diff;

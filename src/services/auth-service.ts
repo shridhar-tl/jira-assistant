@@ -7,6 +7,7 @@ import type { User } from '@types';
 import { DefaultUserDayWiseReportSettings } from '../constants/common';
 import { sett_page_calendar } from '../constants/settings';
 
+import type HolidayService from './holiday-service';
 import type JiraService from './jira-service';
 import type JiraSyncService from './jira-sync-service';
 import type SessionService from './session-service';
@@ -42,22 +43,31 @@ function getPageSettingsMap(storedSettings: Record<string, unknown>): Record<str
 }
 
 export default class AuthService {
-    static dependencies = ['UserService', 'SettingsService', 'SessionService', 'JiraService', 'JiraSyncService'];
+    static dependencies = ['UserService', 'SettingsService', 'SessionService', 'JiraService', 'JiraSyncService', 'HolidayService'];
 
     private $user: UserService;
     private $settings: SettingsService;
     private $session: SessionService;
     private $jira: JiraService;
     private $jiraSync: JiraSyncService;
+    private $holiday: HolidayService;
     private authInProgress?: Promise<boolean>;
     private authInProgressFor?: number;
 
-    constructor($user: UserService, $settings: SettingsService, $session: SessionService, $jira: JiraService, $jiraSync: JiraSyncService) {
+    constructor(
+        $user: UserService,
+        $settings: SettingsService,
+        $session: SessionService,
+        $jira: JiraService,
+        $jiraSync: JiraSyncService,
+        $holiday: HolidayService,
+    ) {
         this.$user = $user;
         this.$settings = $settings;
         this.$session = $session;
         this.$jira = $jira;
         this.$jiraSync = $jiraSync;
+        this.$holiday = $holiday;
     }
 
     /**
@@ -169,6 +179,9 @@ export default class AuthService {
             await this.$settings.set('LV', new Date());
 
             this.$session.authenticated = true;
+
+            // Loads the holidays ahead, so that they are available by the time a report needs them
+            this.$holiday.getHolidays();
 
             if (useProfile) {
                 this.$jiraSync.start();

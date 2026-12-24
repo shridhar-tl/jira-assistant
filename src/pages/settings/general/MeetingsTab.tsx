@@ -6,8 +6,11 @@ import { inject } from '@services';
 
 import { Checkbox, Dropdown } from '@components';
 
-import { calendarSettingKeys } from '@components/shared';
+import { calendarSettingKeys, useCalendarList } from '@components/shared';
 
+import type { MeetingSource } from '@types';
+
+import HolidayCalendarPicker from './HolidayCalendarPicker';
 import IntegratedCalendars from './IntegratedCalendars';
 
 const intervalList = [
@@ -83,6 +86,19 @@ export default function MeetingsTab({ settings, userId, removedIntg, onSave, onC
     const enableGIntegration = (val: boolean) => enableIntegration('googleIntegration', val);
     const enableOIntegration = (val: boolean) => onSave(val, 'outlookIntegration');
 
+    const googleConnected = showGoogleCalendar && !!settings.googleIntegration && !!settings.hasGoogleCredentials && !removedIntg;
+    const outlookConnected = showOutlookCalendar && !!settings.outlookIntegration && !!settings.hasOutlookCredentials;
+    const googleCalendars = useCalendarList('google', googleConnected);
+    const outlookCalendars = useCalendarList('outlook', outlookConnected);
+
+    // The account signed in next may be a different one, which does not have the calendars chosen earlier
+    const resetCalendars = (source: MeetingSource) => {
+        onSave(undefined, calendarSettingKeys[source]);
+        if (settings.holidayCalendar?.source === source) {
+            onSave(undefined, 'holidayCalendar');
+        }
+    };
+
     const googleSignIn = async () => {
         try {
             if (!(await $calendar.authenticate(true))) {
@@ -90,7 +106,7 @@ export default function MeetingsTab({ settings, userId, removedIntg, onSave, onC
                 return;
             }
             onSave(true, 'hasGoogleCredentials');
-            onSave(undefined, calendarSettingKeys.google);
+            resetCalendars('google');
             $session.CurrentUser.hasGoogleCredentials = true;
             $analytics.trackEvent('Signedin to Google Calendar', 'Integration');
             $message.success('Successfully integrated with google account.');
@@ -136,7 +152,7 @@ export default function MeetingsTab({ settings, userId, removedIntg, onSave, onC
             await $settings.saveGeneralSetting(userId, 'OLBT', null);
             await $settings.saveGeneralSetting(userId, 'OLRT', null);
             onSave(false, 'hasOutlookCredentials');
-            onSave(undefined, calendarSettingKeys.outlook);
+            resetCalendars('outlook');
         });
     };
 
@@ -191,8 +207,7 @@ export default function MeetingsTab({ settings, userId, removedIntg, onSave, onC
                         </div>
 
                         <IntegratedCalendars
-                            source="outlook"
-                            enabled={!!settings.outlookIntegration && !!settings.hasOutlookCredentials}
+                            list={outlookCalendars}
                             saved={settings[calendarSettingKeys.outlook]}
                             onChange={(selected) => onSave(selected, calendarSettingKeys.outlook)}
                         />
@@ -260,14 +275,22 @@ export default function MeetingsTab({ settings, userId, removedIntg, onSave, onC
                         </div>
 
                         <IntegratedCalendars
-                            source="google"
-                            enabled={!!settings.googleIntegration && !!settings.hasGoogleCredentials && !removedIntg}
+                            list={googleCalendars}
                             saved={settings[calendarSettingKeys.google]}
                             onChange={(selected) => onSave(selected, calendarSettingKeys.google)}
                         />
                     </div>
                 </div>
             )}
+
+            <HolidayCalendarPicker
+                googleConnected={googleConnected}
+                outlookConnected={outlookConnected}
+                google={googleCalendars}
+                outlook={outlookCalendars}
+                value={settings.holidayCalendar}
+                onChange={(value) => onSave(value, 'holidayCalendar')}
+            />
 
             {showGoogleCalendar && <div className="border border-(--border-primary) rounded-lg p-4">
                 <h4 className="text-base font-semibold text-(--text-primary) mb-4">Notification & Launch Settings</h4>

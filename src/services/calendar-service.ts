@@ -203,8 +203,11 @@ export default class CalendarService {
         return this.calendarList || this.getCalendarList();
     }
 
-    /** Events of the chosen calendar with the details needed to recognise leave (out of office, free/busy and people). */
-    async getLeaveEvents(calendarId: string, startDate: Date, endDate: Date): Promise<CalendarLeaveEvent[]> {
+    /**
+     * Events of the chosen calendar with the details needed to recognise leave (out of office, free/busy and people).
+     * With `strict`, an unexpected response is an error rather than an empty calendar.
+     */
+    async getLeaveEvents(calendarId: string, startDate: Date, endDate: Date, strict?: boolean): Promise<CalendarLeaveEvent[]> {
         const url =
             this.CALENDAR_EVENTS_API_URL.replace('{calendarId}', encodeURIComponent(calendarId)) +
             [
@@ -218,6 +221,9 @@ export default class CalendarService {
         let pageToken: string | undefined;
         for (let page = 0; page < maxLeaveEventPages; page++) {
             const data: { items?: GoogleLeaveEvent[]; nextPageToken?: string } = await this.requestWithAuth(pageToken ? `${url}&pageToken=${encodeURIComponent(pageToken)}` : url);
+            if (strict && !Array.isArray(data?.items)) {
+                throw new Error('Unexpected response from Google Calendar');
+            }
             items.push(...(data.items || []));
             pageToken = data.nextPageToken;
             if (!pageToken) {

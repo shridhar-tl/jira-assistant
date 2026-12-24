@@ -56,7 +56,7 @@ Statuses are classified by Jira status category (To Do, In Progress, Done), so t
 "Count only working hours in Time in Status report","Setting 'Count only working hours' (section 'Time calculation' in Jira Assistant (JA) Time in Status settings) excludes non-working days and hours from every duration (time in status, lead time, cycle time, WIP age).
 Working days come from Settings > General > Working Days. Working hours come from Settings > General > Working Hours (Start and End, 24-hour). Invalid or missing hours fall back to 09:00 to 17:00. Missing working days fall back to the default work week.
 When enabled, 'd' (days) in durations means working days of the configured length (e.g. 8h), not 24h. A briefcase icon (tooltip 'Only working hours are counted') in the report toolbar indicates working-hours mode.
-Working time is of the logged-in JA user and applied in the browser's local time for all issues. Holidays and leaves are not considered. Default: off (calendar time, 1d = 24h)."
+Working time is of the logged-in JA user and applied in the browser's local time for all issues. Holidays of the calendar chosen in Settings > General > Meetings > Holiday Calendar are excluded too; leaves are not considered. Default: off (calendar time, 1d = 24h)."
 "Duration format in Time in Status report","Durations in the Jira Assistant (JA) Time in Status report are shown as: '< 1m', 'Nm' (minutes), 'Nh Nm' (under one day), 'Nd Nh' (one day or more), and only 'Nd' when 100 days or more.
 A day is 24 hours by default, or one working day length when 'Count only working hours' is enabled.
 In exported data, durations are written as decimal days with 2 decimals."
@@ -135,7 +135,7 @@ Click the badge to see the issue list with links to Jira."
 "Start date field and lead time in Workload Heatmap","Section 'Planning' of Jira Assistant (JA) Workload Heatmap settings:
 'Start date field': any Jira custom date or datetime field. When not selected (Auto detect), the custom field named 'Start date' is used if it exists; otherwise only due date is used.
 'Default lead time (working days)': 0 to 90, default 0. Used for issues having only a due date (or only a start date). 0 means derive days from estimate ÷ daily capacity.
-'Work week': days of week that receive planned work. Defaults to Settings > General > Working Days; can be changed per report/gadget."
+'Work week': days of week that receive planned work. Defaults to Settings > General > Working Days; can be changed per report/gadget. Holidays of the calendar chosen in Settings > General > Meetings > Holiday Calendar receive no planned work, unless the board's Sprint Planner team schedule is used."
 "Filters in Workload Heatmap","Section 'Filters' of Jira Assistant (JA) Workload Heatmap settings: 'Projects' (multi select, default all), 'Issue types' (multi select, default all), 'Include subtasks' (default on).
 Filters apply instantly without refetching from Jira. Active filters are summarised above the grid (e.g. 'Projects: ABC', 'Subtasks excluded') with a 'Clear filters' button.
 If a parent and its subtasks both carry their own estimates, turn off 'Include subtasks' or filter issue types to avoid counting the same work twice."

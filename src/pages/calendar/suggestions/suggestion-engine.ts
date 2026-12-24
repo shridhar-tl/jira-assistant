@@ -19,6 +19,7 @@ export interface SuggestionOptions {
     startOfDay: string;
     endOfDay: string;
     workingDays: number[];
+    isHoliday?: (date: Date) => boolean;
     targetHours: number;
     dismissed: Set<string>;
 }
@@ -198,7 +199,7 @@ export function computeSuggestions(activities: IssueActivity[], busy: BusyEntry[
     const suggestions: WorklogSuggestion[] = [];
 
     for (let day = startOfDay(options.rangeStart); !isAfter(day, lastDay); day = addDays(day, 1)) {
-        if (!options.workingDays.includes(day.getDay())) {
+        if (!options.workingDays.includes(day.getDay()) || options.isHoliday?.(day)) {
             continue;
         }
         const dayStart = day.getTime();

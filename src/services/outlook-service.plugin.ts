@@ -28,7 +28,7 @@ export default class OutlookCalendar extends OutlookCalendarBase {
         return result;
     }
 
-    fetchEvents(eventsUrl: string): Promise<any> {
-        return invokeResolver('GetMSOEvents', { eventsUrl });
+    fetchEvents(eventsUrl: string, silent?: boolean): Promise<any> {
+        return invokeResolver('GetMSOEvents', { eventsUrl, silent });
     }
 }

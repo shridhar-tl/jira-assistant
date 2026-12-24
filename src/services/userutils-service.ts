@@ -2,6 +2,7 @@ import { differenceInDays, formatDate, getDateArray, getUserName, mergeUrl, view
 
 import type { JiraUser, User } from '@types';
 
+import type HolidayService from './holiday-service';
 import type SessionService from './session-service';
 import type UtilsService from './utils-service';
 
@@ -17,14 +18,16 @@ export interface DayInfo {
 }
 
 export default class UserUtilsService {
-    static dependencies = ['SessionService', 'UtilsService'];
+    static dependencies = ['SessionService', 'UtilsService', 'HolidayService'];
 
     private $session: SessionService;
     private $utils: UtilsService;
+    private $holiday: HolidayService;
 
-    constructor($session: SessionService, $utils: UtilsService) {
+    constructor($session: SessionService, $utils: UtilsService, $holiday: HolidayService) {
         this.$session = $session;
         this.$utils = $utils;
+        this.$holiday = $holiday;
     }
 
     getTicketUrl = (ticketNo: string): string | undefined => {
@@ -42,7 +45,7 @@ export default class UserUtilsService {
     isHoliday = (date: Date): boolean => {
         const weekDay = date.getDay();
         const workingDays = this.$session.CurrentUser?.workingDays || DefaultWorkingDays;
-        return workingDays.indexOf(weekDay) === -1;
+        return workingDays.indexOf(weekDay) === -1 || this.$holiday.isCalendarHoliday(date);
     };
 
     getProfileImgUrl = (user: User | { jiraUser?: User }): string => {

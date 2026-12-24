@@ -19,12 +19,14 @@ export interface DurationCalculator {
 
 interface WorkingTimeConfig {
     workingDays: Set<number>;
+    /** Start time of the holidays that fall on a working day */
+    holidays: Set<number>;
     dayStartMinutes: number;
     dayEndMinutes: number;
 }
 
 function getDayWindow(day: Date, config: WorkingTimeConfig): [number, number] | null {
-    if (!config.workingDays.has(day.getDay())) {
+    if (!config.workingDays.has(day.getDay()) || config.holidays.has(day.getTime())) {
         return null;
     }
     const base = day.getTime();
@@ -42,7 +44,7 @@ function getOverlap(day: Date, start: number, end: number, config: WorkingTimeCo
     return Math.max(0, Math.min(end, window[1]) - Math.max(start, window[0]));
 }
 
-function countWorkingDays(fromDay: Date, dayCount: number, workingDays: Set<number>): number {
+function countWorkingDays(fromDay: Date, dayCount: number, { workingDays, holidays }: WorkingTimeConfig): number {
     if (dayCount <= 0) {
         return 0;
     }
@@ -52,6 +54,13 @@ function countWorkingDays(fromDay: Date, dayCount: number, workingDays: Set<numb
     for (let i = 0; i < dayCount % 7; i++) {
         if (workingDays.has((firstDayOfRemainder + i) % 7)) {
             result++;
+        }
+    }
+    const from = fromDay.getTime();
+    const to = addDays(fromDay, dayCount).getTime();
+    for (const holiday of holidays) {
+        if (holiday >= from && holiday < to) {
+            result--;
         }
     }
     return result;
@@ -72,7 +81,7 @@ function measureWorkingTime(start: number, end: number, config: WorkingTimeConfi
 
     const firstDayTime = getOverlap(firstDay, start, end, config);
     const lastDayTime = getOverlap(lastDay, start, end, config);
-    const fullDays = countWorkingDays(addDays(firstDay, 1), daysBetween - 1, config.workingDays);
+    const fullDays = countWorkingDays(addDays(firstDay, 1), daysBetween - 1, config);
 
     return firstDayTime + fullDays * dayLength + lastDayTime;
 }
@@ -85,8 +94,10 @@ export function createDurationCalculator(workingTime: WorkingTimeSettings | null
         return { measure: (start, end) => Math.max(0, end - start), dayLength: msPerDay };
     }
 
+    const workingDays = new Set(workingTime.workingDays);
     const config: WorkingTimeConfig = {
-        workingDays: new Set(workingTime.workingDays),
+        workingDays,
+        holidays: new Set(workingTime.holidays.filter((d) => workingDays.has(d.getDay())).map((d) => startOfDay(d).getTime())),
         dayStartMinutes: parseTimeToMinutes(workingTime.dayStart),
         dayEndMinutes: parseTimeToMinutes(workingTime.dayEnd),
     };

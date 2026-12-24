@@ -1,16 +1,13 @@
-import { CalendarChecklist, getSelectedCalendarIds, useCalendarList } from '@components/shared';
-
-import type { MeetingSource } from '@types';
+import { CalendarChecklist, getSelectedCalendarIds, type CalendarListState } from '@components/shared';
 
 interface IntegratedCalendarsProps {
-    source: MeetingSource;
-    enabled: boolean;
+    list: CalendarListState;
     saved?: string[];
     onChange: (selected: string[]) => void;
 }
 
-export default function IntegratedCalendars({ source, enabled, saved, onChange }: IntegratedCalendarsProps) {
-    const { calendars, loading, failed } = useCalendarList(source, enabled);
+export default function IntegratedCalendars({ list, saved, onChange }: IntegratedCalendarsProps) {
+    const { calendars, loading, failed } = list;
 
     if (loading || (!failed && calendars.length < 2)) {
         return null;

@@ -94,7 +94,7 @@ function totalOf(dayLoads: Record<string, LoadSummary>): LoadSummary {
     return createSummary(seconds, capacity);
 }
 
-export function buildDays(range: HeatmapDateRange, workingDays: number[], today: Date): HeatmapDay[] {
+export function buildDays(range: HeatmapDateRange, workingDays: number[], today: Date, isHoliday?: (date: Date) => boolean): HeatmapDay[] {
     const workingDaySet = new Set(workingDays);
     const todayKey = toDayKey(today);
 
@@ -103,7 +103,7 @@ export function buildDays(range: HeatmapDateRange, workingDays: number[], today:
         return {
             key,
             date,
-            isWorkingDay: workingDaySet.has(date.getDay()),
+            isWorkingDay: workingDaySet.has(date.getDay()) && !isHoliday?.(date),
             isToday: key === todayKey,
             isPast: isBefore(date, today),
         };
@@ -196,16 +196,17 @@ export function buildHeatmapModel(
     capacityPerDay: number,
     now: Date = new Date(),
     schedule?: HeatmapSchedule,
+    isHoliday?: (date: Date) => boolean,
 ): HeatmapModel {
     const today = startOfDay(now);
     const workingDays = new Set(settings.workingDays);
-    const days = buildDays(range, settings.workingDays, today);
+    const days = buildDays(range, settings.workingDays, today, isHoliday);
     const isSprintScope = settings.rangeMode === 'sprint' && settings.sprintIssuesOnly && !!range.sprintId;
 
     const ctx: PlanContext = {
         isWorkingDay: (userId, date) => {
             const scheduled = userId ? schedule?.getDay(userId, date) : null;
-            return scheduled ? scheduled.isWorkingDay : workingDays.has(date.getDay());
+            return scheduled ? scheduled.isWorkingDay : workingDays.has(date.getDay()) && !isHoliday?.(date);
         },
         fallbackRange: isSprintScope ? { start: range.fromDate, end: range.toDate } : null,
         leadTimeDays: settings.leadTimeDays,

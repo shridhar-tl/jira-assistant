@@ -167,8 +167,11 @@ export default class OutlookCalendarBase {
         return this.calendarList || this.getCalendarList();
     }
 
-    /** Events of the chosen calendar with the details needed to recognise leave (show as, categories and people). */
-    async getLeaveEvents(calendarId: string, startDate: Date, endDate: Date): Promise<CalendarLeaveEvent[]> {
+    /**
+     * Events of the chosen calendar with the details needed to recognise leave (show as, categories and people).
+     * With `silent`, the user is never notified or asked to sign in, and any failure is thrown.
+     */
+    async getLeaveEvents(calendarId: string, startDate: Date, endDate: Date, silent?: boolean): Promise<CalendarLeaveEvent[]> {
         const url = leaveEventsUrl
             .replace('{0}', encodeURIComponent(calendarId))
             .replace('{1}', encodeURIComponent(startDate.toISOString()))
@@ -176,7 +179,10 @@ export default class OutlookCalendarBase {
         const events: GraphLeaveEvent[] = [];
         let nextUrl: string | undefined = url;
         for (let page = 0; nextUrl && page < maxLeaveEventPages; page++) {
-            const result: { value?: GraphLeaveEvent[]; '@odata.nextLink'?: string } = await this.fetchEvents(nextUrl);
+            const result: { value?: GraphLeaveEvent[]; '@odata.nextLink'?: string } = await this.fetchEvents(nextUrl, silent);
+            if (silent && !Array.isArray(result?.value)) {
+                throw new Error('Unexpected response from Outlook');
+            }
             events.push(...(result?.value || []));
             nextUrl = result?.['@odata.nextLink'];
         }
@@ -198,7 +204,7 @@ export default class OutlookCalendarBase {
             });
     }
 
-    protected async fetchEvents(_eventsUrl: string): Promise<any> {
+    protected async fetchEvents(_eventsUrl: string, _silent?: boolean): Promise<any> {
         throw new Error('fetchEvents must be implemented by subclass');
     }
 }

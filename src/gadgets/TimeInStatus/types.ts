@@ -43,6 +43,7 @@ export interface TimeInStatusSettings {
 
 export interface WorkingTimeSettings {
     workingDays: number[];
+    holidays: Date[];
     dayStart: string;
     dayEnd: string;
 }

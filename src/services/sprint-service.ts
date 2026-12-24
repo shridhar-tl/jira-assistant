@@ -4,15 +4,18 @@ import { FeedbackPromise } from '@/common';
 
 import { getDaysDiffForDateRange } from '@utils';
 
+import type HolidayService from './holiday-service';
 import type JiraService from './jira-service';
 
 export default class SprintService {
-    static dependencies = ['JiraService'];
+    static dependencies = ['JiraService', 'HolidayService'];
 
     private $jira: JiraService;
+    private $holiday: HolidayService;
 
-    constructor($jira: JiraService) {
+    constructor($jira: JiraService, $holiday: HolidayService) {
         this.$jira = $jira;
+        this.$holiday = $holiday;
     }
 
     computeAverageSprintVelocity = (
@@ -71,6 +74,7 @@ export default class SprintService {
                     sprintFieldId,
                     closedSprintLists,
                     workingDays,
+                    isHoliday: this.$holiday.isCalendarHoliday,
                     statusBoardColMap,
                 });
             }
@@ -106,7 +110,7 @@ export default class SprintService {
 function processSprintData(
     sprint: any,
     issueLogs: any,
-    { index, noOfSprintsForVelocity, storyPointFieldName, sprintFieldId, closedSprintLists, workingDays, statusBoardColMap }: any,
+    { index, noOfSprintsForVelocity, storyPointFieldName, sprintFieldId, closedSprintLists, workingDays, isHoliday, statusBoardColMap }: any,
 ) {
     const startDate = moment(sprint.startDate);
     const completeDate = moment(sprint.completeDate);
@@ -128,6 +132,7 @@ function processSprintData(
                 storyPointFieldName,
                 sprintFieldId,
                 workingDays,
+                isHoliday,
             );
             if (timeSpentInfo) {
                 const countIncremented: any = {};
@@ -198,6 +203,7 @@ function processSprintIssues(
     storyPointFieldName: string,
     sprintFieldId: string,
     workingDays?: number[],
+    isHoliday?: (date: Date) => boolean,
 ) {
     const { resolutiondate, [storyPointFieldName]: storyPoint, created: issueCreated } = issue.fields;
     issue.fields.storyPoints = storyPoint;
@@ -274,7 +280,7 @@ function processSprintIssues(
             if (statusLog && (!firstClosed || startDate.isBefore(firstClosed.created))) {
                 // If ticket is once closed before sprint start, then is should not be considered for cycle time
                 const dateToUse = completeDate.isBefore($resolutiondate) ? completeDate : $resolutiondate;
-                const ct = getDaysDiffForDateRange(statusLog.created, dateToUse, workingDays);
+                const ct = getDaysDiffForDateRange(statusLog.created, dateToUse, workingDays, isHoliday);
                 if (ct > 0) {
                     issue.cycleTime = ct;
                     cycleTimes.push(issue.cycleTime);
@@ -298,10 +304,17 @@ function processSprintIssues(
         delete issue.initialStoryPoints;
     }
 
-    return calculateStatusWiseTimeSpent(issue, allLogs, startDate, completeDate, workingDays);
+    return calculateStatusWiseTimeSpent(issue, allLogs, startDate, completeDate, workingDays, isHoliday);
 }
 
-function calculateStatusWiseTimeSpent(issue: any, allLogs: any, sprintStartDate: any, sprintEndDate: any, workingDays?: number[]) {
+function calculateStatusWiseTimeSpent(
+    issue: any,
+    allLogs: any,
+    sprintStartDate: any,
+    sprintEndDate: any,
+    workingDays?: number[],
+    isHoliday?: (date: Date) => boolean,
+) {
     if (!allLogs?.length || issue.removedFromSprint) {
         return {};
     }
@@ -333,7 +346,7 @@ function calculateStatusWiseTimeSpent(issue: any, allLogs: any, sprintStartDate:
 
     const statusWiseTimeSpent = statusLogs.reduce((result: any, log: any, i: number) => {
         const nextLogTime = statusLogs[i + 1]?.startDate ?? sprintEndDate;
-        result[log.status] = (result[log.status] || 0) + getDaysDiffForDateRange(log.startDate, nextLogTime, workingDays);
+        result[log.status] = (result[log.status] || 0) + getDaysDiffForDateRange(log.startDate, nextLogTime, workingDays, isHoliday);
         return result;
     }, {});
 

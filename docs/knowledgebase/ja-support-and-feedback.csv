@@ -27,9 +27,11 @@ The Web version always carries the latest build, so it previews new features and
 "Jira Assistant has no ads","Jira Assistant (JA) does not display advertisements and has no plans to ever do so.
 JA was built to help users, and showing ads would inconvenience them, so it will never be implemented.
 Jira Assistant will continue to be free and ad-free."
-"Holiday and leave configuration in Jira Assistant","Jira Assistant (JA) does not currently support configuring public holidays or leaves/time-off officially; by default only weekends are treated as non-working days, and there is no option yet to import holidays via an API or calendar.
-Holiday API integration is a planned feature tracked as #26 and may be incorporated into the upcoming Planning module; you can follow that issue and add your feedback.
-For accurate worklog dates and times in the meantime, make sure Jira is configured with your correct local timezone, since Jira Assistant uses your local timezone by default."
+"Holiday calendar in Jira Assistant (public holidays in reports)","Jira Assistant (JA) can treat the events of a calendar as holidays. Connect your Outlook or Google account in Settings > General > Meetings, then choose the calendar under 'Holiday Calendar'. The Jira Cloud app supports only Outlook. Default: None, where only your working days are used.
+Every all-day event of the chosen calendar counts as a holiday, so choose a calendar that contains only holidays. Holiday calendars of Google and Outlook may also list observances that are not days off.
+Holidays are non-working days in the Worklog Report (including Logged vs expected), Pivot Report date ranges, IsHoliday and WorkingDays of the Report Builder, Say-Do Ratio, Time in Status (working hours only), Workload Heatmap and worklog suggestions of the calendar.
+Holidays from 12 months back to 6 months ahead are used, and are refreshed once a day. If the calendar cannot be loaded, the last loaded holidays are used, or only the working days when there are none. An open report picks up changed holidays when it is generated again.
+The choice is personal, so users with different holiday calendars can see different figures. The Sprint Planner does not use this setting: its leave and holidays are set per team in Team > Leave calendars."
 "Marking all notifications as read in Jira Assistant","Because of how notifications are derived in Jira Assistant (JA) from changes in Jira since your last interaction, there is currently no way to mark all notifications as read at once.
 Opening a Jira ticket stops its related notifications from being pulled again, so the only way to clear a notification is to open the individual ticket.
 Better options may come in the future; this is tracked as issue #156. Comment changes also do not trigger notifications yet (issue #16); currently all types of changes are shown, including minor ones, and an option to choose which kinds of changes to be notified about is planned."

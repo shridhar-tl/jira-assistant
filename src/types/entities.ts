@@ -62,6 +62,7 @@ export interface SessionUser {
     outlookIntegration?: boolean;
     googleCalendars?: string[];
     outlookCalendars?: string[];
+    holidayCalendar?: HolidayCalendar;
     projects?: any[];
     projectColors?: Record<string, string>;
     epicNameField?: { id: string; name?: string };
@@ -630,6 +631,12 @@ export interface MeetingCalendarEntry {
 }
 
 export type MeetingSource = 'google' | 'outlook';
+
+/** Calendar whose all-day events are treated as holidays. */
+export interface HolidayCalendar {
+    source: MeetingSource;
+    calendarId: string;
+}
 
 export type CalendarShowAs = 'oof' | 'busy' | 'tentative' | 'free';
 

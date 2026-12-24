@@ -119,7 +119,7 @@ export const reportFunctions: CustomFunction[] = [
     {
         name: 'IsHoliday',
         category: 'Your preferences',
-        description: 'True when the date is not one of the working days chosen in your settings.',
+        description: 'True when the date is not one of the working days chosen in your settings, or is a holiday in your holiday calendar.',
         params: [{ name: 'date', type: 'date', description: 'The date to check.' }],
         returnType: 'boolean',
         examples: [{ expression: 'IsHoliday(Field.date)' }],
@@ -132,7 +132,7 @@ export const reportFunctions: CustomFunction[] = [
     {
         name: 'WorkingDays',
         category: 'Your preferences',
-        description: 'Number of your working days from one date to another, both included. Gives 0 when from is after to.',
+        description: 'Number of your working days from one date to another, both included, without the holidays of your holiday calendar. Gives 0 when from is after to.',
         params: [
             { name: 'from', type: 'date', description: 'The first date.' },
             { name: 'to', type: 'date', description: 'The last date.' },
